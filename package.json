@@ -3,25 +3,29 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "postinstall": "node scripts/ensure-spa-shell-stub.mjs && pnpm run typegen",
+    "postinstall": "rexezuge spa-shell ensure && pnpm run typegen",
     "build": "pnpm -r build",
     "checks": "pnpm run checks:fast && pnpm run test:coverage && pnpm run test:web",
-    "checks:fast": "pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run validate:migrations && pnpm run verify:spa-shell",
+    "checks:fast": "pnpm run typecheck && pnpm run lint && pnpm run check:god-files && pnpm run format:check && pnpm run validate:migrations && pnpm run verify:spa-shell",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r typecheck && pnpm run typecheck:scripts && pnpm run typecheck:functions",
     "typecheck:scripts": "tsc -p scripts/tsconfig.json --noEmit",
     "typecheck:functions": "tsc -p functions/tsconfig.json --noEmit",
-    "verify:spa-shell": "tsx scripts/build/verify-spa-shell.ts",
-    "validate:migrations": "tsx scripts/migrations/verify-migrations.ts",
-    "migrations:lock": "tsx scripts/migrations/verify-migrations.ts --write",
+    "verify:spa-shell": "rexezuge spa-shell verify",
+    "validate:migrations": "rexezuge migrations verify",
+    "migrations:lock": "rexezuge migrations lock",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:web": "vitest run --config vitest.web.config.mts",
     "test:web:coverage": "vitest run --coverage --config vitest.web.config.mts",
     "lint": "node scripts/lint-workspaces.mjs",
     "lint:fix": "node scripts/lint-workspaces.mjs --fix",
-    "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv && node scripts/postprocess-types.mjs"
+    "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv && node scripts/postprocess-types.mjs",
+    "lint:check": "eslint --quiet .",
+    "check:god-files": "rexezuge god-files --fail-on-hard",
+    "prepare-config": "rexezuge prepare-wrangler",
+    "init-secrets": "rexezuge init-secrets"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.23.0",
@@ -58,5 +62,6 @@
     "vitest": "4.1.11",
     "wrangler": "4.167.0"
   },
-  "packageManager": "pnpm@11.2.2"
+  "packageManager": "pnpm@11.2.2",
+  "prettier": "@rexezuge/tooling/prettier"
 }
