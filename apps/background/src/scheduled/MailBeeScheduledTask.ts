@@ -38,9 +38,7 @@ abstract class MailBeeScheduledTask<TEnv extends TaskEnv> extends AbstractSchedu
   }
 
   protected override logger(): TaskLogger {
-    return (level: 'warn' | 'error', message: string): void => {
-      logTokenAdjacentError(level, message);
-    };
+    return tokenSafeTaskLogger;
   }
 
   /**
@@ -50,20 +48,20 @@ abstract class MailBeeScheduledTask<TEnv extends TaskEnv> extends AbstractSchedu
   protected override describeFailure(error: unknown): string {
     return ErrorSanitizationUtil.sanitizeErrorForLogging(error);
   }
-
-  /**
-   * The cron Durable Object reports a failed batch itself. Rethrowing per task
-   * would retry the whole batch with `Promise.all`, duplicating work that had
-   * already succeeded.
-   */
-  protected override swallowErrors(): boolean {
-    return true;
-  }
 }
+
+/**
+ * The task log port: a static message only, never the caught value, because an
+ * OAuth error can carry a bearer token. Shared with the pruning tasks, which
+ * extend the kit's `AbstractPruningTask` rather than this class.
+ */
+const tokenSafeTaskLogger: TaskLogger = (level: 'warn' | 'error', message: string): void => {
+  logTokenAdjacentError(level, message);
+};
 
 interface TaskEnv {
   DB: D1Queryable;
 }
 
-export { MailBeeScheduledTask };
+export { MailBeeScheduledTask, tokenSafeTaskLogger };
 export type { TaskEnv };
