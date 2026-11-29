@@ -161,6 +161,9 @@ importers:
       '@mail-bee/background':
         specifier: workspace:*
         version: link:../background
+      '@mail-bee/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@mail-bee/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -238,6 +241,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@mail-bee/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@rexezuge/web':
         specifier: 'catalog:'
         version: 1.17.0(i18next@27.2.9(typescript@6.0.3))(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.0)(i18next@27.2.9(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
@@ -381,6 +387,19 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  packages/contracts:
+    dependencies:
+      '@rexezuge/contracts':
+        specifier: 'catalog:'
+        version: 1.17.0(zod@4.6.7)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+
   packages/provider-clients:
     dependencies:
       '@mail-bee/shared':
@@ -411,12 +430,12 @@ importers:
       '@rexezuge/i18n':
         specifier: 'catalog:'
         version: 1.17.0
+      '@rexezuge/runtime':
+        specifier: 'catalog:'
+        version: 1.17.0
       '@rexezuge/shared':
         specifier: 'catalog:'
         version: 1.17.0
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 26.6.6

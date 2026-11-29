@@ -11,6 +11,7 @@
     "@mail-bee/backend-runtime": "workspace:*",
     "@mail-bee/backend-services": "workspace:*",
     "@mail-bee/background": "workspace:*",
+    "@mail-bee/contracts": "workspace:*",
     "@mail-bee/shared": "workspace:*",
     "@rexezuge/d1": "catalog:",
     "@rexezuge/errors": "catalog:",
