@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ApplicationStatus, WatchStatus } from '../../types';
+import type { ApplicationStatus } from '../../types';
 import { cn } from '../../lib/utils';
 
 const badgeVariants = cva('inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-xs font-medium', {
@@ -55,6 +55,6 @@ export function ConnectionBadge({ status }: Readonly<{ status: ApplicationStatus
   return <Badge variant={statusVariant(status)}>{titleCase(status)}</Badge>;
 }
 
-export function WatchBadge({ status }: Readonly<{ status: WatchStatus }>) {
+export function WatchBadge({ status }: Readonly<{ status: string }>) {
   return <Badge variant={statusVariant(status)}>{status === 'none' ? 'Not monitoring' : titleCase(status)}</Badge>;
 }

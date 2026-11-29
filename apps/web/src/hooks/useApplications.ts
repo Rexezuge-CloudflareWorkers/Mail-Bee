@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ShowNotice } from '@rexezuge/web';
-import { apiDelete, apiGet, apiPost } from '../lib/api';
+import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import type { ApplicationDto, ApplicationFormValues } from '../types';
 
@@ -15,7 +15,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
 
   const loadApplications = useCallback(async () => {
     try {
-      const data = await apiGet<{ applications: ApplicationDto[] }>('/user/applications');
+      const data = await api.listApplications();
       setApplications(data.applications);
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to load mailboxes.'));
@@ -36,7 +36,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
     try {
       const topic = values.gmailPubsubTopicName.trim();
       const gmailOptions = values.providerId === 'google-gmail' && topic ? { gmailPubsubTopicName: topic } : {};
-      const payload = {
+      const body = {
         displayName: values.displayName.trim(),
         providerId: values.providerId,
         connectionMethod: 'oauth2' as const,
@@ -44,7 +44,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
         clientSecret: values.clientSecret.trim(),
         ...gmailOptions,
       };
-      const { application } = await apiPost<{ application: ApplicationDto }>('/user/application', payload);
+      const { application } = await api.createApplication({ body });
       setApplications((current) => [...current, application]);
       showNotice('success', `Mailbox "${application.displayName}" created.`);
       return true;
@@ -59,7 +59,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
   const deleteApplication = async (applicationId: string) => {
     setBusy(true);
     try {
-      await apiDelete<{ deleted: true }>('/user/application', { applicationId });
+      await api.deleteApplication({ query: { applicationId } });
       setApplications((current) => current.filter((app) => app.applicationId !== applicationId));
       showNotice('success', 'Mailbox deleted.');
     } catch (error) {
@@ -72,10 +72,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
   const authorize = async (applicationId: string) => {
     setBusy(true);
     try {
-      const data = await apiPost<{ authorizationUrl: string; redirectUri: string; expiresAt: number }>(
-        '/user/application/oauth2/authorize',
-        { applicationId },
-      );
+      const data = await api.createOAuth2Authorization({ body: { applicationId } });
       location.assign(data.authorizationUrl);
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to start OAuth2 authorization.'));
@@ -86,9 +83,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
   const startMonitoring = async (applicationId: string) => {
     setBusy(true);
     try {
-      const data = await apiPost<{ status: 'active'; webhookUrl: string; expiresAt?: number }>('/user/application/watch', {
-        applicationId,
-      });
+      const data = await api.startApplicationWatch({ body: { applicationId } });
       showNotice('success', `Monitoring started. Webhook: ${data.webhookUrl}`);
       await loadApplications();
     } catch (error) {
@@ -101,7 +96,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
   const stopMonitoring = async (applicationId: string) => {
     setBusy(true);
     try {
-      await apiPost<{ stopped: true }>('/user/application/stop', { applicationId });
+      await api.stopApplicationWatch({ body: { applicationId } });
       showNotice('success', 'Monitoring stopped.');
       await loadApplications();
     } catch (error) {

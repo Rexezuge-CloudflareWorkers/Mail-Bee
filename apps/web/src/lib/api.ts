@@ -1,43 +1,22 @@
+import { createApiClient, createContractClient } from '@rexezuge/web';
+import type { ApiClient, FetchFn } from '@rexezuge/web';
+import { userContract } from '@mail-bee/contracts';
+
 /**
- * Same-origin API helpers. Every endpoint the SPA calls lives under `/user`,
- * so relative paths keep the session cookies and Cloudflare Access context.
+ * Same-origin API, typed by the contract. Every endpoint the SPA calls lives under
+ * `/user`, so relative paths keep the Access session and the browser sends the
+ * `Origin` header the worker's CSRF guard requires on a mutation.
+ *
+ * The client is built over a `fetch` passed in, so a test drives it with a fake
+ * transport. The arrow in `appClient` defers the global lookup to call time, so a
+ * test that stubs `globalThis.fetch` after import still intercepts every request.
  */
-export async function apiFetch(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]): Promise<Response> {
-  return fetch(input, { credentials: 'same-origin', ...init });
+export function createClient(fetchFn: FetchFn): {
+  apiClient: ApiClient;
+  api: ReturnType<typeof createContractClient<typeof userContract>>;
+} {
+  const apiClient = createApiClient(fetchFn, { credentials: 'same-origin' });
+  return { apiClient, api: createContractClient(userContract, { apiClient }) };
 }
 
-export async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || `HTTP ${response.status}`);
-  }
-  return response.json();
-}
-
-function buildQuery(params: Record<string, string | undefined>): string {
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') search.set(key, value);
-  }
-  return search.toString();
-}
-
-export async function apiGet<T>(path: string, params?: Record<string, string | undefined>): Promise<T> {
-  const query = params ? buildQuery(params) : '';
-  return readJson<T>(await apiFetch(query ? `${path}?${query}` : path));
-}
-
-export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
-  return readJson<T>(
-    await apiFetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  );
-}
-
-export async function apiDelete<T>(path: string, params?: Record<string, string | undefined>): Promise<T> {
-  const query = params ? buildQuery(params) : '';
-  return readJson<T>(await apiFetch(query ? `${path}?${query}` : path, { method: 'DELETE' }));
-}
+export const { apiClient, api } = createClient((input, init) => fetch(input, init));
