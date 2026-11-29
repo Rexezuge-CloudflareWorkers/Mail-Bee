@@ -21,7 +21,7 @@
     "test:web:coverage": "vitest run --coverage --config vitest.web.config.mts",
     "lint": "node scripts/lint-workspaces.mjs",
     "lint:fix": "node scripts/lint-workspaces.mjs --fix",
-    "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv && node scripts/postprocess-types.mjs",
+    "typegen": "wrangler types --config ./apps/api/wrangler.template.jsonc --env-interface CloudflareEnv",
     "lint:check": "eslint --quiet .",
     "check:god-files": "rexezuge god-files --fail-on-hard",
     "prepare-config": "rexezuge prepare-wrangler",

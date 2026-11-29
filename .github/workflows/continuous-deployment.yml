@@ -17,8 +17,11 @@ jobs:
       contents: read
     uses: Rexezuge-CloudflareWorkers/SDK/.github/workflows/worker-cd.yml@v1
     with:
-      # A template placeholder or a missing vars patch deploys a worker that cannot forward anything:
-      # Email Sending needs a real envelope sender. Deploy-only, so it is not part of prepare-wrangler
-      # (which the backup workflow shares).
-      pre-deploy: pnpm exec tsx scripts/deploy/validate-send-from.ts
+      # Deploy-only guards, so they are not part of prepare-wrangler (which the backup workflow shares):
+      # a WRANGLER_JSONC that fell behind the template deploys a worker whose forwarding path is dead, and a
+      # template placeholder or a missing vars patch deploys one that cannot forward anything (Email Sending
+      # needs a real envelope sender).
+      pre-deploy: |
+        pnpm exec tsx scripts/deploy/check-wrangler-coverage.ts
+        pnpm exec tsx scripts/deploy/validate-send-from.ts
     secrets: inherit

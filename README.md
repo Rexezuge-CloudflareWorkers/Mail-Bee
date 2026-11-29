@@ -41,7 +41,8 @@ The repo is a trimmed descendant of Mail-Otter: it keeps that project's kit-base
 ```bash
 pnpm install
 pnpm --filter @mail-bee/web dev          # SPA on Vite, proxies /user and /api to :8787
-pnpm exec wrangler dev --config ./apps/api/wrangler.template.jsonc
+cp apps/api/wrangler.template.jsonc wrangler.jsonc   # gitignored; the template's paths are root-relative
+pnpm exec wrangler dev
 ```
 
 `pnpm install` generates `worker-configuration.d.ts` and the SPA shell stub. For a real end-to-end send, use `wrangler dev --remote` so the Email Sending binding and the other bindings are live. Set `DEV_AUTH_EMAIL` locally to bypass Access with a single test identity — never set it in a deployed environment.

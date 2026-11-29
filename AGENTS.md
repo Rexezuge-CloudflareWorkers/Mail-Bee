@@ -8,7 +8,8 @@ Mail-Bee is a Cloudflare Workers product. A signed-in Cloudflare Access user reg
 pnpm install
 pnpm run checks
 pnpm run build
-pnpm exec wrangler dev --config ./apps/api/wrangler.template.jsonc
+cp apps/api/wrangler.template.jsonc wrangler.jsonc   # gitignored; the template's paths are root-relative
+pnpm exec wrangler dev
 ```
 
 Plain `pnpm` is canonical. `pnpm run checks` runs typecheck (workspaces, scripts, Pages functions), lint, god-files, format, migration lock, SPA shell verification and both test suites. Run `pnpm run build` first — a fresh clone has only an empty SPA-shell stub. All checks must pass before committing.
@@ -48,7 +49,7 @@ Per-request DI: `createRequestScope(env)` and `scope.get(Tokens.X)` from `@mail-
 
 ## SDK conventions
 
-This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); CI/CD are thin callers of the SDK's reusable workflows, and the one deploy-only extra (the `SEND_FROM` guard) is the `pre-deploy` input of `continuous-deployment.yml`. `// TODO(sdk): …` marks a workaround for an SDK gap. Known offenders over the god-file limit are listed in `scripts/god-files.allowlist.json`; it shrinks, it does not grow.
+This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); CI/CD are thin callers of the SDK's reusable workflows, and the deploy-only extras (the `SEND_FROM` guard and the template-coverage guard in `scripts/deploy/`) are the `pre-deploy` input of `continuous-deployment.yml`. `// TODO(sdk): …` marks a workaround for an SDK gap. Known offenders over the god-file limit are listed in `scripts/god-files.allowlist.json`; it shrinks, it does not grow.
 
 ## Product rules
 

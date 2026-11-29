@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mail-bee",
-  "main": "src/index.ts",
+  // Root-relative: `rexezuge prepare-wrangler` copies this template to the repository-root `wrangler.jsonc`
+  // verbatim, and wrangler resolves these paths against the config file it is given.
+  "main": "apps/api/src/index.ts",
   "compatibility_date": "2025-11-29",
   "compatibility_flags": ["nodejs_compat"],
   "preview_urls": false,
@@ -25,7 +27,7 @@
     "mode": "off",
   },
   "assets": {
-    "directory": "../../apps/web/dist/",
+    "directory": "./apps/web/dist/",
   },
   "durable_objects": {
     "bindings": [
@@ -50,7 +52,7 @@
       "binding": "DB",
       "database_id": "00000000-0000-0000-0000-000000000000",
       "database_name": "mail-bee-db",
-      "migrations_dir": "../../migrations",
+      "migrations_dir": "./migrations",
     },
   ],
   "kv_namespaces": [
