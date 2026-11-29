@@ -1,0 +1,6 @@
+[
+  "packages/backend-data/src/dao/ApplicationContextDAO.ts",
+  "packages/backend-data/src/dao/ConnectedApplicationDAO.ts",
+  "packages/provider-clients/src/GmailProviderUtil.ts",
+  "packages/provider-clients/src/OutlookProviderUtil.ts"
+]
