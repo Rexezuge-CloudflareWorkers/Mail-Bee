@@ -16,15 +16,8 @@ import { defineUnitVitestConfig } from '@rexezuge/tooling/vitest';
  */
 export default defineUnitVitestConfig({
   scope: '@mail-bee',
-  /**
-   * The packages under `packages/`, plus `background`, which the factory
-   * resolves to `apps/background/src` because it is an app rather than a
-   * package.
-   *
-   * `api` is absent because `apps/api` is reached through the `@/` alias rather
-   * than by package name.
-   */
-  packages: ['shared', 'backend-data', 'backend-runtime', 'backend-services', 'provider-clients', 'background'],
+  // The workspace aliases come from the manifest's `layers` (`@mail-bee/<dir>` to `<dir>/src`), so a new package
+  // needs a layer rather than an entry here. `apps/api` is reached through the `@/` alias.
   mocks: ['workers', 'sockets', 'workflows', 'email'],
   root: new URL('.', import.meta.url).href,
   // The product-critical paths are the ones with behavioural tests. The rest
