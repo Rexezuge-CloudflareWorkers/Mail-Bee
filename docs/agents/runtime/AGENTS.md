@@ -1,6 +1,6 @@
 # Bindings and runtime configuration
 
-`apps/api/wrangler.template.jsonc` is the source of truth. Deployments materialize a root `wrangler.jsonc` from it (or from the `WRANGLER_JSONC` variable) via `scripts/deploy/prepare-wrangler-config.ts`; no committed `wrangler.jsonc`. The script rewrites the template's `main`, asset directory and `migrations_dir` to root-relative paths and provisions placeholder D1/KV/Secrets Store IDs. After changing bindings run `pnpm run typegen`.
+`apps/api/wrangler.template.jsonc` is the source of truth. Deployments materialize a root `wrangler.jsonc` from it (or from the `WRANGLER_JSONC` variable) via `pnpm run prepare-config` (`rexezuge prepare-wrangler`); no committed `wrangler.jsonc`. The command rewrites the template's `main`, asset directory and `migrations_dir` to root-relative paths and provisions placeholder D1/KV/Secrets Store IDs (the KV binding is declared in `.rexezuge.jsonc` under `features.kv`). A deploy also runs `scripts/deploy/validate-send-from.ts` (the `pre-deploy` input of the CD caller), which refuses an empty or malformed `SEND_FROM`. After changing bindings run `pnpm run typegen`.
 
 | Binding                                      | Purpose                                                               |
 | -------------------------------------------- | --------------------------------------------------------------------- |
