@@ -7,7 +7,7 @@ import { DatabaseError } from '@rexezuge/errors';
 import type { ProviderId } from '@mail-bee/shared/constants';
 import type { ProviderSubscription, ProviderSubscriptionInternal } from '@mail-bee/shared/model';
 import { TimestampUtil, UUIDUtil } from '@mail-bee/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 
 interface UpsertProviderSubscriptionInput {
   applicationId: string;

@@ -1,4 +1,5 @@
 import { ProviderApiNonRetryableError } from '@rexezuge/errors';
+import { logError } from '@mail-bee/shared/utils';
 import { EmailContentUtil } from './EmailContentUtil';
 import { WebhookSecurityUtil } from './WebhookSecurityUtil';
 import type { GmailMessagePart, MailHeader } from './EmailContentUtil';
@@ -240,7 +241,7 @@ class GmailProviderUtil {
       },
     });
     if (!response.ok) {
-      console.error(`Failed to trash Gmail message ${messageId}: ${await response.text()}`);
+      logError('error', `Failed to trash Gmail message ${messageId}`, await response.text());
     }
   }
 

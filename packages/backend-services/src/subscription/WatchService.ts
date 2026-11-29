@@ -4,7 +4,7 @@ import type { D1Queryable } from '@mail-bee/backend-data/utils';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
 import type { ConnectedApplication, ProviderSubscription } from '@mail-bee/shared/model';
 import { ConfigurationManager } from '@mail-bee/backend-runtime/config';
-import { TimestampUtil } from '@mail-bee/shared/utils';
+import { TimestampUtil, logError } from '@mail-bee/shared/utils';
 import { WebhookSecurityUtil } from '@mail-bee/provider-clients/webhook';
 import { EmailProviderRegistry } from '../provider/EmailProviderRegistry';
 import { OAuth2AccessTokenService } from '../oauth2/OAuth2AccessTokenService';
@@ -108,8 +108,7 @@ class WatchService {
         .get(application.providerId, application.connectionMethod)
         .stopWatch(accessToken, subscription?.externalSubscriptionId ?? undefined);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[WatchService] Provider unsubscribe failed, proceeding with local stop: ${message}`);
+      logError('warn', '[WatchService] Provider unsubscribe failed, proceeding with local stop', error);
     }
     await subscriptionDAO.markStopped(application.applicationId);
   }
