@@ -4,16 +4,35 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@rexezuge/d1': 1.9.4
-  '@rexezuge/errors': 1.9.4
-  '@rexezuge/http': 1.9.4
-  '@rexezuge/i18n': 1.9.4
-  '@rexezuge/identity': 1.9.4
-  '@rexezuge/runtime': 1.9.4
-  '@rexezuge/shared': 1.9.4
-  '@rexezuge/tooling': 1.9.4
-  '@rexezuge/web': 1.9.4
+catalogs:
+  default:
+    '@rexezuge/d1':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/errors':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/http':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/i18n':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/identity':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/runtime':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/shared':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/tooling':
+      specifier: 1.9.4
+      version: 1.9.4
+    '@rexezuge/web':
+      specifier: 1.9.4
+      version: 1.9.4
 
 importers:
 
@@ -23,31 +42,31 @@ importers:
         specifier: 0.23.0
         version: 0.23.0(@vitest/runner@4.1.11)(@vitest/snapshot@4.1.11)(vitest@4.1.11)
       '@rexezuge/d1':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/http':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/i18n':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/identity':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/tooling':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1))(eslint-plugin-regexp@3.3.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.2(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-unicorn@76.0.0(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(globals@17.14.0)(jsonc-parser@3.3.1)(prettier@3.10.1)(typescript-eslint@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@4.1.11)
       '@rexezuge/web':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/node':
         specifier: 26.6.6
@@ -128,22 +147,22 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       '@rexezuge/d1':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/http':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/identity':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       chanfana:
         specifier: 3.7.0
@@ -177,19 +196,19 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       '@rexezuge/d1':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/identity':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
     devDependencies:
       '@types/node':
@@ -202,7 +221,7 @@ importers:
   apps/web:
     dependencies:
       '@rexezuge/web':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4(lucide-react@1.78.0(@types/react@19.3.0)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: 0.7.1
@@ -269,13 +288,13 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@rexezuge/d1':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
     devDependencies:
       '@types/node':
@@ -291,10 +310,10 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
     devDependencies:
       '@types/node':
@@ -319,19 +338,19 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@rexezuge/d1':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/identity':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/runtime':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       jose:
         specifier: 6.2.18
@@ -350,10 +369,10 @@ importers:
         specifier: workspace:*
         version: link:../shared
       '@rexezuge/errors':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       html-to-text:
         specifier: 10.0.1
@@ -372,10 +391,10 @@ importers:
   packages/shared:
     dependencies:
       '@rexezuge/i18n':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       '@rexezuge/shared':
-        specifier: 1.9.4
+        specifier: 'catalog:'
         version: 1.9.4
       zod:
         specifier: 4.6.7
