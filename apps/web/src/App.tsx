@@ -1,5 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
-import { NoticeBar, Unauthorized, useCurrentUser } from '@rexezuge/web';
+import { CurrentUserGate, NoticeBar, useCurrentUser } from '@rexezuge/web';
+import type { CurrentUserGateLabels } from '@rexezuge/web';
 import type { CurrentUserDto } from '@mail-bee/contracts';
 import type { ApplicationDto, ApplicationFormValues } from './types';
 import { providerIds, providerLabel, providerLabels } from './lib/providers';
@@ -248,43 +249,34 @@ function MailboxList({
   );
 }
 
+const GATE_LABELS: CurrentUserGateLabels = {
+  loading: 'Loading…',
+  unauthorizedTitle: 'Access required',
+  unauthorizedMessage: 'You must authenticate with Cloudflare Access to manage your mailboxes.',
+  unauthorizedAction: 'Authenticate with Cloudflare Zero Trust',
+  errorTitle: 'Unable to load your account.',
+  errorMessage: 'We could not check your session. Please try again.',
+  retry: 'Retry',
+};
+
+/**
+ * The session gate is the kit's: only a 401/403 shows the sign-in prompt; a 5xx or a dropped connection shows a
+ * retry screen, so a signed-in caller is never sent to Access for a transient failure.
+ */
 export default function App() {
+  const state = useCurrentUser<CurrentUserDto>(apiClient);
+  return (
+    <CurrentUserGate state={state} labels={GATE_LABELS}>
+      {(user) => <Dashboard user={user} />}
+    </CurrentUserGate>
+  );
+}
+
+export function Dashboard({ user }: Readonly<{ user: CurrentUserDto }>) {
   const { notice, showNotice } = useNotice();
-  const { user, loading, error, reload } = useCurrentUser<CurrentUserDto>(apiClient);
   const applications = useApplications({ showNotice });
   const messagesState = useForwardedMessages({ showNotice });
   const [form, setForm] = useState<ApplicationFormValues>(emptyForm);
-
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-surface-base)]">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--color-accent)] border-t-transparent" />
-      </div>
-    );
-  }
-
-  // Only a 401/403 means "not signed in". Any other failure (a 5xx, a dropped connection) is "could not find out",
-  // and sending a signed-in caller to the sign-in page for it would leave a hard reload as the only way back.
-  if (error && error.status !== 401 && error.status !== 403) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">
-        <p>Unable to load your account.</p>
-        <Button variant="primary" onClick={reload}>
-          Retry
-        </Button>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <Unauthorized
-        title="Access required"
-        message="You must authenticate with Cloudflare Access to manage your mailboxes."
-        actionLabel="Authenticate with Cloudflare Zero Trust"
-      />
-    );
-  }
 
   const submitForm = async (event: SyntheticEvent<HTMLFormElement>) => {
     event.preventDefault();
