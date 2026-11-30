@@ -24,4 +24,6 @@ jobs:
       pre-deploy: |
         pnpm exec tsx scripts/deploy/check-wrangler-coverage.ts
         pnpm exec tsx scripts/deploy/validate-send-from.ts
-    secrets: inherit
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
