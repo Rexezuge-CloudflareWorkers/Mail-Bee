@@ -42,7 +42,7 @@ Per-request DI: `createRequestScope(env)` and `scope.get(Tokens.X)` from `@mail-
 
 - Cron: `CronTasksWorker` extends the kit's `CronTasksDurableObject` and names `createTaskRegistry()`; tasks extend `MailBeeScheduledTask` (run record, token-safe logging) or the kit's `AbstractPruningTask`. Do not reintroduce a local copy of either Template Method.
 - Queue: `EmailEventsDispatcherWorker` extends the kit's `EmailEventsDispatcher` and names the workflow binding.
-- Encrypted columns: `EncryptedDAO.seal` / `open` and `encryptSecret` / `decryptSecret`. The stored `{ ciphertext, iv }` pair is the format the previous local code wrote (`test/encrypted-columns.test.ts` decrypts a fixture it produced). The salted email-action envelope is the one local crypto left (`TODO(sdk)` in `packages/backend-data/src/crypto/aes-gcm.ts`).
+- Encrypted columns: `EncryptedDAO.seal` / `open` and `encryptSecret` / `decryptSecret`. The stored `{ ciphertext, iv }` pair is the format the previous local code wrote (`test/encrypted-columns.test.ts` decrypts a fixture it produced). The salted email-action envelope uses `encryptSecretSalted` / `decryptSecretSalted` with the stored info string `mail-otter-email-action-v1` (the same test decrypts a fixture the previous local adapter produced).
 - API: `createApiApp` in `apps/api/src/workers/MailBeeWorker.ts`; endpoints are `@mail-bee/contracts`, registered with `registerContract` and called by the SPA with `createContractClient`.
 
 `pnpm exec rexezuge doctor` scores the repo against the family conventions and must stay at 100.

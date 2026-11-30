@@ -1,9 +1,8 @@
-import { EncryptedDAO, decryptSecret } from '@rexezuge/d1';
+import { EncryptedDAO, decryptSecret, decryptSecretSalted, encryptSecretSalted } from '@rexezuge/d1';
 import type { D1Queryable, EncryptedEnvelope } from '@rexezuge/d1';
 import { createMemoryD1 } from '@rexezuge/testing';
 import { describe, expect, it } from 'vitest';
 import { OAuth2AccessTokenCacheDAO } from '@mail-bee/backend-data/dao';
-import { encryptDataWithSalt, decryptDataWithSalt } from '@mail-bee/backend-data/crypto';
 
 /**
  * Ciphertext already in D1 and KV must keep decrypting after the move to the kit's
@@ -66,9 +65,26 @@ describe('legacy ciphertext under the kit envelope', () => {
   });
 });
 
-describe('the salted email-action envelope kept local', () => {
-  it('round-trips under its own HKDF info string', async () => {
-    const sealed = await encryptDataWithSalt('payload', LEGACY.key);
-    await expect(decryptDataWithSalt(sealed.encrypted, sealed.iv, sealed.salt, LEGACY.key)).resolves.toBe('payload');
+describe('the salted email-action envelope (kit encryptSecretSalted)', () => {
+  const INFO = 'mail-otter-email-action-v1';
+  // Produced by the repo's previous local `encryptDataWithSalt` (HKDF-SHA-256, per-row salt) with a fixed key,
+  // salt and IV, before that adapter was deleted: rows already in `email_summary_actions` must keep opening.
+  const SALTED = {
+    plain: '{"action":"archive","messageId":"m-1"}',
+    envelope: {
+      ciphertext: 'IDBqUtABCky9bLTCug1zOn2cPAEPgrR2bLEXMNTPi0h8EZWyIEN7OIbDzxcSWHqSq+RzJ1Va',
+      iv: 'QEFCQ0RFRkdISUpL',
+      salt: 'ICEiIyQlJicoKSorLC0uLw==',
+    },
+  };
+
+  it('decrypts a row written by the previous local adapter', async () => {
+    await expect(decryptSecretSalted(SALTED.envelope, LEGACY.key, { info: INFO })).resolves.toBe(SALTED.plain);
+  });
+
+  it('round-trips under the same info string and fails closed under another', async () => {
+    const sealed = await encryptSecretSalted('payload', LEGACY.key, { info: INFO });
+    await expect(decryptSecretSalted(sealed, LEGACY.key, { info: INFO })).resolves.toBe('payload');
+    await expect(decryptSecretSalted(sealed, LEGACY.key, { info: 'other-purpose-v1' })).rejects.toThrow();
   });
 });
