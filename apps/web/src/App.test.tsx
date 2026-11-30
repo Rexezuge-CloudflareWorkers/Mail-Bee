@@ -3,6 +3,8 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ServiceError } from '@rexezuge/errors';
+import { configureClassMerge } from '@rexezuge/web';
+import { twMerge } from 'tailwind-merge';
 
 const state = vi.hoisted(() => ({
   current: { user: null, loading: false, error: null, reload: () => {} } as Record<string, unknown>,
@@ -76,5 +78,28 @@ describe('App session gate', () => {
     mount(<App />);
     expect(container.textContent).toContain('me@example.com');
     expect(container.textContent).toContain('Your mailboxes');
+  });
+
+  it('keeps the border and the focus ring on the kit controls once Tailwind merging is registered', () => {
+    // `main.tsx` registers `twMerge` at startup; the dashboard must still render `border` beside `border-[var(--c)]`
+    // and the focus ring beside its arbitrary colour.
+    configureClassMerge(twMerge);
+    try {
+      state.current = { user: { email: 'me@example.com' }, loading: false, error: null, reload: vi.fn() };
+      mount(<App />);
+      const input = container.querySelector('input');
+      const inputClasses = input?.className.split(/\s+/) ?? [];
+      expect(inputClasses).toContain('border');
+      expect(inputClasses).toContain('border-[var(--color-border)]');
+      const submit = container.querySelector('button[type="submit"]');
+      const buttonClasses = submit?.className.split(/\s+/) ?? [];
+      expect(buttonClasses).toContain('focus-visible:ring-2');
+      expect(buttonClasses).toContain('focus-visible:ring-[var(--color-accent)]');
+      const card = container.querySelector('div.rounded-xl');
+      expect(card?.className.split(/\s+/)).toContain('border');
+      expect(card?.className).toContain('border-[var(--color-border)]');
+    } finally {
+      configureClassMerge(null);
+    }
   });
 });

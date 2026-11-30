@@ -1,5 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
-import { CurrentUserGate, NoticeBar, useCurrentUser } from '@rexezuge/web';
+import { Badge, Button, Card, CardHeader, CardTitle, CurrentUserGate, Input, NoticeBar, Select, useCurrentUser } from '@rexezuge/web';
 import type { CurrentUserGateLabels } from '@rexezuge/web';
 import type { CurrentUserDto } from '@mail-bee/contracts';
 import type { ApplicationDto, ApplicationFormValues } from './types';
@@ -8,10 +8,8 @@ import { apiClient } from './lib/api';
 import { useForwardedMessages } from './hooks/useForwardedMessages';
 import { useNotice } from './hooks/useNotice';
 import { useApplications } from './hooks/useApplications';
-import { Button } from './components/ui/Button';
-import { Card, CardHeader, CardTitle } from './components/ui/Card';
-import { Input, Label, Select } from './components/ui/Input';
-import { Badge, ConnectionBadge, WatchBadge } from './components/ui/Badge';
+import { Label } from './components/ui/Label';
+import { ConnectionBadge, WatchBadge } from './components/ui/Badge';
 
 const NOTICE_STATUS_LABELS = { success: 'Success', error: 'Error' } as const;
 
