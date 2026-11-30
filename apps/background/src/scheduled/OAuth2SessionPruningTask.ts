@@ -1,17 +1,32 @@
+import { DEFAULT_PRUNE_BATCH_SIZE, DEFAULT_PRUNE_MAX_BATCHES } from '@rexezuge/runtime';
 import { OAuth2AuthorizationSessionDAO } from '@mail-bee/backend-data/dao';
-import type { D1Queryable } from '@mail-bee/backend-data/utils';
-import { AbstractPruningTask } from './AbstractPruningTask';
-import type { TaskEnv } from './MailBeeScheduledTask';
+import { createD1SessionEnv } from '@mail-bee/backend-data/utils';
+import { MailBeeScheduledTask } from './MailBeeScheduledTask';
+import type { TaskEnv, TaskRunSummary } from './MailBeeScheduledTask';
 
-class OAuth2SessionPruningTask extends AbstractPruningTask<OAuth2SessionPruningTaskEnv> {
-  // OAuth2 sessions expire by their own expires_at/consumed_at markers rather than a
-  // retention window, so there is no retention-days env key. The cutoff is unused.
-  protected getRetentionDays(_env: OAuth2SessionPruningTaskEnv): number {
-    return 0;
-  }
-
-  protected pruneBatch(_env: OAuth2SessionPruningTaskEnv, db: D1Queryable, _cutoff: number, batchSize: number): Promise<number> {
-    return new OAuth2AuthorizationSessionDAO(db).deleteExpiredSessions(batchSize);
+/**
+ * Drops expired or consumed OAuth2 authorization sessions.
+ *
+ * Not a kit `AbstractPruningTask`: a session expires by its own
+ * `expires_at` / `consumed_at` markers rather than a retention window, and the
+ * kit's retention is validated as a positive number of days. The batch loop uses
+ * the kit's batch size and cap, so one run stays bounded and the next tick
+ * continues where this one stopped.
+ */
+class OAuth2SessionPruningTask extends MailBeeScheduledTask<OAuth2SessionPruningTaskEnv> {
+  protected async handleScheduledTask(
+    _event: ScheduledController,
+    env: OAuth2SessionPruningTaskEnv,
+    _ctx: ExecutionContext,
+  ): Promise<TaskRunSummary> {
+    const dao = new OAuth2AuthorizationSessionDAO(createD1SessionEnv(env).DB);
+    let total = 0;
+    for (let batch = 0; batch < DEFAULT_PRUNE_MAX_BATCHES; batch++) {
+      const deleted: number = await dao.deleteExpiredSessions(DEFAULT_PRUNE_BATCH_SIZE);
+      total += deleted;
+      if (deleted < DEFAULT_PRUNE_BATCH_SIZE) break;
+    }
+    return { itemsProcessed: total, itemsFailed: 0, summary: `Deleted ${total} rows` };
   }
 }
 

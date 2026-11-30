@@ -1,8 +1,9 @@
 import { useState, type SyntheticEvent } from 'react';
-import { NoticeBar, Unauthorized } from '@rexezuge/web';
+import { NoticeBar, Unauthorized, useCurrentUser } from '@rexezuge/web';
+import type { CurrentUserDto } from '@mail-bee/contracts';
 import type { ApplicationDto, ApplicationFormValues } from './types';
-import { providerIds, providerLabels } from './lib/providers';
-import { useCurrentUser } from './hooks/useCurrentUser';
+import { providerIds, providerLabel, providerLabels } from './lib/providers';
+import { apiClient } from './lib/api';
 import { useForwardedMessages } from './hooks/useForwardedMessages';
 import { useNotice } from './hooks/useNotice';
 import { useApplications } from './hooks/useApplications';
@@ -160,7 +161,7 @@ function MailboxCard({
       </CardHeader>
 
       <div className="space-y-1 text-sm text-[var(--color-text-secondary)]">
-        <p>Provider: {providerLabels[application.providerId]}</p>
+        <p>Provider: {providerLabel(application.providerId)}</p>
         <p>Connected mailbox: {application.providerEmail || 'Not connected yet'}</p>
         {application.status === 'draft' && (
           <p className="break-all">
@@ -169,7 +170,6 @@ function MailboxCard({
         )}
         {application.webhookUrl && watchStatus === 'active' && <p className="break-all">Webhook: {application.webhookUrl}</p>}
         {application.watchExpiresAt && <p>Watch expires: {new Date(application.watchExpiresAt).toLocaleString()}</p>}
-        {application.forwardedCount !== undefined && <p>Forwarded messages: {application.forwardedCount}</p>}
       </div>
 
       {application.lastError && (
@@ -250,12 +250,12 @@ function MailboxList({
 
 export default function App() {
   const { notice, showNotice } = useNotice();
-  const { user, authorized } = useCurrentUser();
+  const { user, loading, error, reload } = useCurrentUser<CurrentUserDto>(apiClient);
   const applications = useApplications({ showNotice });
   const messagesState = useForwardedMessages({ showNotice });
   const [form, setForm] = useState<ApplicationFormValues>(emptyForm);
 
-  if (authorized === null) {
+  if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-surface-base)]">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-[var(--color-accent)] border-t-transparent" />
@@ -263,7 +263,20 @@ export default function App() {
     );
   }
 
-  if (!authorized || !user) {
+  // Only a 401/403 means "not signed in". Any other failure (a 5xx, a dropped connection) is "could not find out",
+  // and sending a signed-in caller to the sign-in page for it would leave a hard reload as the only way back.
+  if (error && error.status !== 401 && error.status !== 403) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[var(--color-surface-base)] text-[var(--color-text-primary)]">
+        <p>Unable to load your account.</p>
+        <Button variant="primary" onClick={reload}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+
+  if (!user) {
     return (
       <Unauthorized
         title="Access required"

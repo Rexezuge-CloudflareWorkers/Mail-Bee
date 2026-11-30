@@ -60,7 +60,7 @@ describe('SubscriptionRenewalUtil failure recording', () => {
     const persisted: string = mockMarkError.mock.calls[0][1];
     expect(persisted).not.toContain('super-secret-token');
     expect(persisted).toContain('[REDACTED]');
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('permanent failure'));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('[errors]'), expect.stringContaining('permanent failure'));
   });
 
   it('records a retryable failure as transient', async () => {
@@ -74,6 +74,6 @@ describe('SubscriptionRenewalUtil failure recording', () => {
       expect.stringContaining('RetryableError: throttled'),
       expect.any(Number),
     );
-    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('retryable failure'));
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('[errors]'), expect.stringContaining('retryable failure'));
   });
 });

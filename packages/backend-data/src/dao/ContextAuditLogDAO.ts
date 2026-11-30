@@ -2,7 +2,7 @@ import { CursorCodec } from '@rexezuge/shared';
 import type { ContextAuditLog, ContextAuditLogInternal, ContextAuditLogList } from '@mail-bee/shared/model';
 import type { ContextAuditEventType, ContextAuditLogSeverity } from '@mail-bee/shared/constants';
 import { TimestampUtil, UUIDUtil } from '@mail-bee/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import type { D1Result } from '@rexezuge/d1';
 
 /**

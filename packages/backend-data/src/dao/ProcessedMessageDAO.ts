@@ -10,7 +10,7 @@ import type { ProcessedMessageStatus, ProviderId } from '@mail-bee/shared/consta
 import { TimestampUtil, UUIDUtil } from '@mail-bee/shared/utils';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import type { D1Result } from '@rexezuge/d1';
 
 /**

@@ -41,13 +41,14 @@ describe('buildForwardedMime', () => {
     expect(header(forwarded, 'To')).toBe('To: current@example.com');
     expect(header(forwarded, 'Message-ID')).toMatch(/^Message-ID: <[0-9a-f-]+@mailbee\.example>$/);
     expect(header(forwarded, 'Date')).toBeDefined();
+    expect(header(forwarded, 'Date')).not.toBe('Date: Mon, 01 Jan 2024 00:00:00 +0000');
     expect(header(forwarded, 'Subject')).toBe('Subject: An important update');
     expect(header(forwarded, 'Reply-To')).toBe('Reply-To: sender@other.example');
     expect(header(forwarded, 'X-Mail-Bee-Original-From')).toBe('X-Mail-Bee-Original-From: Original Sender <sender@other.example>');
     expect(header(forwarded, 'X-Mail-Bee-Forwarded')).toBe('X-Mail-Bee-Forwarded: yes');
     expect(header(forwarded, 'X-Mail-Bee-Mailbox')).toBe('X-Mail-Bee-Mailbox: inbox@example.com');
 
-    for (const removed of ['Received', 'X-Received', 'Return-Path', 'DKIM-Signature', 'Cc', 'Bcc', 'Date: Mon']) {
+    for (const removed of ['Received', 'X-Received', 'Return-Path', 'DKIM-Signature', 'Cc', 'Bcc']) {
       expect(forwarded.split('\r\n\r\n', 1)[0]).not.toContain(removed);
     }
     expect(body(forwarded)).toBe(originalBody);

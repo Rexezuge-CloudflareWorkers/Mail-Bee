@@ -1,41 +1,17 @@
+import type { ApplicationDto as ContractApplicationDto, ProcessedMessageDto } from '@mail-bee/contracts';
+
+/**
+ * The wire shapes are the contract's (`@mail-bee/contracts`), so a renamed field
+ * fails typecheck here instead of in a browser. The SPA only creates Gmail and
+ * Outlook mailboxes, so the form narrows the provider to those two.
+ */
 export type ProviderId = 'google-gmail' | 'microsoft-outlook';
 
-export type ConnectionMethod = 'oauth2';
+export type ApplicationStatus = ContractApplicationDto['status'];
 
-export type ApplicationStatus = 'draft' | 'connected' | 'error';
+export type ApplicationDto = ContractApplicationDto;
 
-export type WatchStatus = 'none' | 'active' | 'stopped' | 'error';
-
-export type CurrentUser = {
-  email: string;
-};
-
-export type ApplicationDto = {
-  applicationId: string;
-  displayName: string;
-  providerId: ProviderId;
-  providerEmail?: string | null;
-  status: ApplicationStatus;
-  connectionMethod: ConnectionMethod;
-  gmailPubsubTopicName?: string | null;
-  createdAt: number;
-  updatedAt: number;
-  watchStatus?: WatchStatus;
-  webhookUrl?: string | null;
-  watchExpiresAt?: number | null;
-  lastError?: string | null;
-  forwardedCount?: number;
-};
-
-export type ForwardedMessageDto = {
-  processedMessageId: string;
-  applicationId: string;
-  providerMessageId: string;
-  status: string;
-  createdAt: number;
-  updatedAt: number;
-  errorMessage?: string | null;
-};
+export type ForwardedMessageDto = ProcessedMessageDto;
 
 export type ApplicationFormValues = {
   displayName: string;

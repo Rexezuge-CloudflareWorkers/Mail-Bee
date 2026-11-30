@@ -4,7 +4,7 @@ import { ConfigurationManager } from '@mail-bee/backend-runtime/config';
 import { Tokens, createRequestScope } from '@mail-bee/backend-services/composition';
 import { OAuth2AccessTokenService } from '@mail-bee/backend-services/oauth2';
 import { BACKGROUND_TASK_TYPE_OAUTH2_REFRESH } from '@mail-bee/shared/constants';
-import { TimestampUtil } from '@mail-bee/shared/utils';
+import { TimestampUtil, logTokenAdjacentError } from '@mail-bee/shared/utils';
 import { MailBeeScheduledTask } from './MailBeeScheduledTask';
 import type { TaskEnv, TaskRunSummary } from './MailBeeScheduledTask';
 
@@ -36,7 +36,7 @@ class OAuth2AccessTokenRefreshTask extends MailBeeScheduledTask<OAuth2AccessToke
         refreshed++;
       } catch {
         failed++;
-        console.error(`Failed to refresh OAuth2 access token for application ${applicationId}`);
+        logTokenAdjacentError('error', 'Failed to refresh OAuth2 access token', { applicationId });
       }
     }
     return {

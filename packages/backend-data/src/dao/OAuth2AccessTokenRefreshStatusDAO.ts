@@ -1,6 +1,6 @@
 import { CONNECTED_APPLICATION_STATUS_CONNECTED, CONNECTION_METHOD_OAUTH2 } from '@mail-bee/shared/constants';
 import { TimestampUtil } from '@mail-bee/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 
 interface OAuth2AccessTokenRefreshStatus {
   applicationId: string;

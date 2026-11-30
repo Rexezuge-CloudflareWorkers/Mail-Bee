@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ShowNotice } from '@rexezuge/web';
-import { apiGet } from '../lib/api';
+import { api } from '../lib/api';
 import { errorMessage } from '../lib/errors';
 import type { ForwardedMessageDto } from '../types';
 
@@ -16,7 +16,7 @@ export function useForwardedMessages({ showNotice }: UseForwardedMessagesOptions
   const load = async (id: string) => {
     setLoading(true);
     try {
-      const data = await apiGet<{ messages: ForwardedMessageDto[] }>('/user/application/messages', { applicationId: id });
+      const data = await api.listProcessedMessages({ query: { applicationId: id } });
       setMessages(data.messages);
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to load forwarded messages.'));

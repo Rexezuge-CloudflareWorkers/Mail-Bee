@@ -8,24 +8,25 @@ Mail-Bee is a Cloudflare Workers product. A signed-in Cloudflare Access user reg
 pnpm install
 pnpm run checks
 pnpm run build
-pnpm exec wrangler dev --config ./apps/api/wrangler.template.jsonc
+cp apps/api/wrangler.template.jsonc wrangler.jsonc   # gitignored; the template's paths are root-relative
+pnpm exec wrangler dev
 ```
 
-Plain `pnpm` is canonical. `pnpm run checks` runs typecheck (workspaces, scripts, Pages functions), lint, format, migration lock, SPA shell verification and both test suites. Run `pnpm run build` first — a fresh clone has only an empty SPA-shell stub. All checks must pass before committing.
+Plain `pnpm` is canonical. `pnpm run checks` runs typecheck (workspaces, scripts, Pages functions), lint, god-files, format, migration lock, SPA shell verification and both test suites. Run `pnpm run build` first — a fresh clone has only an empty SPA-shell stub. All checks must pass before committing.
 
 ## Import direction
 
 ```
-Layer 0: shared                          — no @mail-bee/* deps
+Layer 0: shared, contracts               — no @mail-bee/* deps (contracts is zod + the contract kit only)
 Layer 1: backend-runtime                 → shared only
 Layer 2: backend-data, provider-clients  → shared only
 Layer 3: backend-services                → layers 0–2
 Layer 5: apps/background                 → layers 0–3
-         apps/api                        → layers 0–3 + background
-         apps/web                        → no @mail-bee/* imports
+         apps/api                        → layers 0–3 + background + contracts (backend-data as types only)
+         apps/web                        → contracts only
 ```
 
-Enforced by `defineRepoLintConfig({ scope: '@mail-bee' })` in `eslint.config.mjs`.
+Enforced by `defineRepoLintConfig` from the layers in `.rexezuge.jsonc` (read by `eslint.config.mjs`).
 
 ## Composition
 
@@ -37,7 +38,18 @@ Per-request DI: `createRequestScope(env)` and `scope.get(Tokens.X)` from `@mail-
 
 ## The kit
 
-`@rexezuge/*` (pinned to one version via `pnpm-workspace.yaml` overrides — keep the override equal to the version declared in every manifest) provides the error taxonomy, D1 base DAO, Access auth, security headers, worker bases, DI container, scheduled-task Template Method, identity helpers and the Vite SPA shell plugin. `@rexezuge/*` must stay inside Vite's pipeline (`noExternal`) because the worker bases extend classes from `cloudflare:workers`. Cron tasks extend the kit's `AbstractScheduledTask` through `apps/background/src/scheduled/MailBeeScheduledTask.ts`, which supplies this repo's DAO, redaction and error-policy seams; do not reintroduce a local copy of the Template Method.
+`@rexezuge/*` is pinned to one version through the `catalog:` in `pnpm-workspace.yaml` (never `overrides`, never a range in a manifest). It provides the error taxonomy, the D1 `BaseDAO` / `EncryptedDAO` / `BackgroundTaskRunDAO`, the API kernel (`createApiApp`, `accessAuth`, the request guards, contracts), the worker bases, the cron Durable Object, the pruning and scheduled-task Template Methods, the email-events dispatcher, identity helpers, the SPA kit and the `rexezuge` CLI. `@rexezuge/*` must stay inside Vite's pipeline (`noExternal`) because the worker bases extend classes from `cloudflare:workers`.
+
+- Cron: `CronTasksWorker` extends the kit's `CronTasksDurableObject` and names `createTaskRegistry()`; tasks extend `MailBeeScheduledTask` (run record, token-safe logging) or the kit's `AbstractPruningTask`. Do not reintroduce a local copy of either Template Method.
+- Queue: `EmailEventsDispatcherWorker` extends the kit's `EmailEventsDispatcher` and names the workflow binding.
+- Encrypted columns: `EncryptedDAO.seal` / `open` and `encryptSecret` / `decryptSecret`. The stored `{ ciphertext, iv }` pair is the format the previous local code wrote (`test/encrypted-columns.test.ts` decrypts a fixture it produced). The salted email-action envelope is the one local crypto left (`TODO(sdk)` in `packages/backend-data/src/crypto/aes-gcm.ts`).
+- API: `createApiApp` in `apps/api/src/workers/MailBeeWorker.ts`; endpoints are `@mail-bee/contracts`, registered with `registerContract` and called by the SPA with `createContractClient`.
+
+`pnpm exec rexezuge doctor` scores the repo against the family conventions and must stay at 100.
+
+## SDK conventions
+
+This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); CI/CD are thin callers of the SDK's reusable workflows, and the deploy-only extras (the `SEND_FROM` guard and the template-coverage guard in `scripts/deploy/`) are the `pre-deploy` input of `continuous-deployment.yml`. `// TODO(sdk): …` marks a workaround for an SDK gap. Known offenders over the god-file limit are listed in `scripts/god-files.allowlist.json`; it shrinks, it does not grow.
 
 ## Product rules
 

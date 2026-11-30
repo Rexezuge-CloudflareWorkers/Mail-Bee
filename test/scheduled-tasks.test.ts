@@ -14,7 +14,7 @@ vi.mock('@mail-bee/backend-data/dao', () => ({
 }));
 
 import { MailBeeScheduledTask } from '@mail-bee/background/scheduled/MailBeeScheduledTask';
-import { tasksForPhase } from '@mail-bee/background/scheduled/TaskRegistry';
+import { createTaskRegistry } from '@mail-bee/background/scheduled/TaskRegistry';
 import type { ScheduledControllerLike, ExecutionContextLike, TaskRunSummary } from '@rexezuge/runtime';
 
 const event: ScheduledControllerLike = { cron: '* * * * *', scheduledTime: 0, noRetry: () => {} };
@@ -54,8 +54,8 @@ describe('scheduled task SDK adapter', () => {
     expect(mockSucceedRun).toHaveBeenCalledWith('run-1', { itemsProcessed: 2, itemsFailed: 0 });
   });
 
-  it('records a redacted failure and swallows it so the cron batch is not retried', async () => {
-    await expect(new FailingTask().handle(event, { DB: {} as D1Queryable }, ctx)).resolves.toBeUndefined();
+  it('records a redacted failure and rethrows it so the cron run is reported as failed', async () => {
+    await expect(new FailingTask().handle(event, { DB: {} as D1Queryable }, ctx)).rejects.toThrow('Bearer');
 
     expect(mockFailRun).toHaveBeenCalledTimes(1);
     expect(mockFailRun.mock.calls[0][1]).not.toContain('super-secret-token');
@@ -74,15 +74,17 @@ describe('scheduled task SDK adapter', () => {
 });
 
 describe('cron task registry', () => {
+  const names = (tasks: readonly object[]): string[] => tasks.map((task) => task.constructor.name);
+
   it('registers only Mail-Bee tasks, split into the two cron phases', () => {
-    expect(tasksForPhase(1).map((task) => task.constructor.name)).toEqual(['OAuth2AccessTokenRefreshTask', 'SubscriptionRenewalTask']);
-    expect(tasksForPhase(2).map((task) => task.constructor.name)).toEqual(['OAuth2SessionPruningTask', 'ProcessedMessagePruningTask']);
-    expect(tasksForPhase(3)).toEqual([]);
+    const registry = createTaskRegistry();
+    expect(registry.phases()).toEqual([1, 2]);
+    expect(names(registry.tasksForPhase(1))).toEqual(['OAuth2AccessTokenRefreshTask', 'SubscriptionRenewalTask']);
+    expect(names(registry.tasksForPhase(2))).toEqual(['OAuth2SessionPruningTask', 'ProcessedMessagePruningTask']);
+    expect(registry.tasksForPhase(3)).toEqual([]);
   });
 
-  it('creates fresh task instances for each invocation', () => {
-    const first = tasksForPhase(1);
-    const second = tasksForPhase(1);
-    expect(first[0]).not.toBe(second[0]);
+  it('creates fresh task instances for each run', () => {
+    expect(createTaskRegistry().tasksForPhase(1)[0]).not.toBe(createTaskRegistry().tasksForPhase(1)[0]);
   });
 });

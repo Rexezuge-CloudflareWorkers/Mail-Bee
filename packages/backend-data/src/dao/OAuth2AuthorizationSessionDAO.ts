@@ -1,6 +1,6 @@
 import type { OAuth2AuthorizationSession, OAuth2AuthorizationSessionInternal } from '@mail-bee/shared/model';
 import { TimestampUtil, UUIDUtil } from '@mail-bee/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import type { D1Result } from '@rexezuge/d1';
 
 class OAuth2AuthorizationSessionDAO extends BaseDAO {

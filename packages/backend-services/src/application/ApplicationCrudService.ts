@@ -8,6 +8,7 @@ import {
 import type { ApplicationContextDAO, ConnectedApplicationDAO, OAuth2AccessTokenCacheDAO } from '@mail-bee/backend-data/dao';
 import { BadRequestError, NotFoundError } from '@rexezuge/errors';
 import { isImapPasswordApplication } from '@mail-bee/shared/model';
+import { logError } from '@mail-bee/shared/utils';
 import type {
   ConnectedApplication,
   ConnectedApplicationCredentials,
@@ -155,8 +156,7 @@ class ApplicationCrudService {
       const watchService: WatchService = await this.deps.watchService();
       await watchService.stopApplicationWatch(scope, applicationId);
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[ApplicationService] Stop watch failed during application deletion, proceeding: ${message}`);
+      logError('warn', '[ApplicationService] Stop watch failed during application deletion, proceeding', error);
     }
 
     const applicationDAO = await this.deps.applicationDAO();

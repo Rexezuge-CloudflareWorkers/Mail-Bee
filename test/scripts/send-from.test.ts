@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { validateSendFrom } from '../../scripts/lib/wrangler-config/send-from';
-import type { WranglerConfig } from '../../scripts/lib/wrangler-config/types';
+import { validateSendFrom } from '../../scripts/deploy/validate-send-from';
+import type { SendFromConfig } from '../../scripts/deploy/validate-send-from';
 
 describe('validateSendFrom', () => {
-  const config = (SEND_FROM: unknown): WranglerConfig => ({ vars: { SEND_FROM } });
+  const config = (SEND_FROM: unknown): SendFromConfig => ({ vars: { SEND_FROM } });
 
   it('accepts a bare address on an onboarded sending domain', () => {
     expect(validateSendFrom(config('forward@mailbee.example'))).toBe('forward@mailbee.example');

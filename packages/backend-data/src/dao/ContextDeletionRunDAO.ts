@@ -7,7 +7,7 @@ import type {
 } from '@mail-bee/shared/model';
 import type { ApplicationContextDeletionStatus } from '@mail-bee/shared/constants';
 import { TimestampUtil, UUIDUtil } from '@mail-bee/shared/utils';
-import { BaseDAO } from './BaseDAO';
+import { BaseDAO } from '@rexezuge/d1';
 import { userScopeSql } from './userScope';
 import type { UserScope, UserScopeSql } from './userScope';
 import type { D1Result } from '@rexezuge/d1';
