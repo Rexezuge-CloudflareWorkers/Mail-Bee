@@ -49,7 +49,7 @@ Per-request DI: `createRequestScope(env)` and `scope.get(Tokens.X)` from `@mail-
 
 ## SDK conventions
 
-This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); CI/CD are thin callers of the SDK's reusable workflows, and the deploy-only extras (the `SEND_FROM` guard and the template-coverage guard in `scripts/deploy/`) are the `pre-deploy` input of `continuous-deployment.yml`. `// TODO(sdk): …` marks a workaround for an SDK gap. Known offenders over the god-file limit are listed in `scripts/god-files.allowlist.json`; it shrinks, it does not grow.
+This repo follows the family SDK: [design charter](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/design-charter.md) and [conventions](https://github.com/Rexezuge-CloudflareWorkers/SDK/blob/main/docs/conventions.md). `.rexezuge.jsonc` is the manifest (features, layers, coverage floor); CI/CD are thin callers of the SDK's reusable workflows, and the deploy-only extra (the `SEND_FROM` guard in `scripts/deploy/`) is the `pre-deploy` input of `continuous-deployment.yml`. `// TODO(sdk): …` marks a workaround for an SDK gap. Known offenders over the god-file limit are listed in `scripts/god-files.allowlist.json`; it shrinks, it does not grow.
 
 ## Product rules
 
