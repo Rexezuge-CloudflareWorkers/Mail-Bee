@@ -1,6 +1,6 @@
 [
-  "packages/backend-data/src/dao/ApplicationContextDAO.ts",
-  "packages/backend-data/src/dao/ConnectedApplicationDAO.ts",
-  "packages/provider-clients/src/GmailProviderUtil.ts",
-  "packages/provider-clients/src/OutlookProviderUtil.ts"
+  {"file":"packages/backend-data/src/dao/ApplicationContextDAO.ts","lines":567},
+  {"file":"packages/backend-data/src/dao/ConnectedApplicationDAO.ts","lines":441},
+  {"file":"packages/provider-clients/src/GmailProviderUtil.ts","lines":456},
+  {"file":"packages/provider-clients/src/OutlookProviderUtil.ts","lines":481}
 ]
