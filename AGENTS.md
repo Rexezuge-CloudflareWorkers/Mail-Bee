@@ -34,7 +34,7 @@ Per-request DI: `createRequestScope(env)` and `scope.get(Tokens.X)` from `@mail-
 
 ## Identity
 
-`users.id` is the account key. `users.email` is the frozen anchor used by `*_email` columns; `users.current_email` is the sign-in address. **The forwarding destination is `current_email`**, not `provider_email` (the monitored mailbox). Routes pass `AccountIdentity`, never a bare address.
+`users.id` is the account key. `users.email` is the frozen anchor used by `*_email` columns; `users.current_email` is the sign-in address. **Email forwarding defaults to `current_email`**, not `provider_email` (the monitored mailbox). Each mailbox can instead forward to Telegram or to both channels; that per-mailbox mode lives in `connected_applications.forwarding_destination` and the encrypted bot credential in `telegram_destinations`. Routes pass `AccountIdentity`, never a bare address.
 
 ## The kit
 
@@ -57,6 +57,7 @@ This repo follows the family SDK: [design charter](https://github.com/Rexezuge-C
 - Webhook endpoints are public but validate a per-subscription secret / `clientState`; they are deliberately not rate-limited.
 - Forwarding uses the legacy `EmailMessage` API. The body is preserved byte-for-byte, but the top-level headers must be rebuilt: Email Sending requires MIME `From` to equal the envelope sender, rejects `Received`, and requires a `Message-ID`. Keep `SEND_FROM` on an onboarded domain and enforce the 25 MiB limit.
 - Free-plan recipients must be verified destination addresses; surface `E_RECIPIENT_PLAN_RESTRICTED` in the forwarding log rather than retrying forever.
+- Telegram destinations are user-supplied (bot token + chat ID), sealed with `AES_ENCRYPTION_KEY_SECRET`, and verified with `getChat` before saving. Telegram receives a plain-text header + excerpt capped at 4096 characters; the email channel keeps the byte-for-byte MIME. Email and Telegram are separate durable workflow steps with independent per-channel outcome markers, so retrying one never re-sends the other.
 
 ## Index
 

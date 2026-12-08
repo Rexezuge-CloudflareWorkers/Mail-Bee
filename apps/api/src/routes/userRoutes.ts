@@ -55,6 +55,14 @@ function registerUserRoutes(app: ApiApp): void {
         status: query.status,
         cursor: query.cursor,
       }),
+
+    getMailboxDestination: async ({ query }, c) => ({
+      destination: await createRequestScope(c.env).get(Tokens.TelegramDestinationService).get(accountOf(c), query.applicationId),
+    }),
+
+    saveMailboxDestination: async ({ body }, c) => ({
+      destination: await createRequestScope(c.env).get(Tokens.TelegramDestinationService).save(accountOf(c), body),
+    }),
   });
 }
 

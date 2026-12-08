@@ -10,10 +10,12 @@ import {
   GmailWebhookBodySchema,
   GmailWebhookQuerySchema,
   ListProcessedMessagesQuerySchema,
+  MailboxDestinationSchema,
   OAuth2CallbackQuerySchema,
   OutlookWebhookBodySchema,
   OutlookWebhookQuerySchema,
   ProcessedMessageSchema,
+  SaveMailboxDestinationBodySchema,
 } from './schemas';
 
 /**
@@ -101,6 +103,26 @@ const userContract = defineContract({
     query: ListProcessedMessagesQuerySchema,
     response: z.object({ messages: z.array(ProcessedMessageSchema), nextCursor: z.string().optional() }),
   }),
+  getMailboxDestination: defineEndpoint({
+    method: 'GET',
+    path: '/user/application/destination',
+    summary: 'Get the forwarding destination for a mailbox',
+    tags: ['Applications'],
+    auth: 'access',
+    query: ApplicationIdQuerySchema,
+    response: z.object({ destination: MailboxDestinationSchema }),
+    errors: { 404: 'No such application' },
+  }),
+  saveMailboxDestination: defineEndpoint({
+    method: 'PUT',
+    path: '/user/application/destination',
+    summary: 'Set the forwarding destination for a mailbox',
+    tags: ['Applications'],
+    auth: 'access',
+    body: SaveMailboxDestinationBodySchema,
+    response: z.object({ destination: MailboxDestinationSchema }),
+    errors: { 404: 'No such application' },
+  }),
 });
 
 /**
@@ -179,7 +201,16 @@ const providerContract = defineContract({
 });
 
 export { providerContract, userContract };
-export { APPLICATION_STATUSES, CONNECTION_METHODS, PROCESSED_MESSAGE_STATUSES, PROVIDER_IDS } from './schemas';
+export {
+  APPLICATION_STATUSES,
+  CONNECTION_METHODS,
+  DESTINATION_MODES,
+  PROCESSED_MESSAGE_STATUSES,
+  PROVIDER_IDS,
+  TelegramBotTokenSchema,
+  TelegramChatIdSchema,
+} from './schemas';
+export type MailboxDestinationDto = z.infer<typeof MailboxDestinationSchema>;
 export type ApplicationDto = z.infer<typeof ApplicationSchema>;
 export type CurrentUserDto = z.infer<typeof CurrentUserSchema>;
 export type ProcessedMessageDto = z.infer<typeof ProcessedMessageSchema>;

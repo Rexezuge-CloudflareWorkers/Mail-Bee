@@ -12,6 +12,7 @@
     "./imap": "./src/imap/index.ts",
     "./oauth2": "./src/oauth2/index.ts",
     "./outlook": "./src/outlook/index.ts",
+    "./telegram": "./src/telegram/index.ts",
     "./webhook": "./src/webhook/index.ts",
     "./yahoo": "./src/yahoo/index.ts"
   },

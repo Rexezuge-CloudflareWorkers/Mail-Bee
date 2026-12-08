@@ -11,16 +11,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * contract validation, and that the provider callbacks and webhooks, which are not
  * browser calls, still work with no `Origin` and no Access session.
  */
-const { upsertUser, createUserApplication, getCurrentUserSummary, handleGmail, handleOutlook, handleLifecycle, completeCallback } =
-  vi.hoisted(() => ({
-    upsertUser: vi.fn(),
-    createUserApplication: vi.fn(),
-    getCurrentUserSummary: vi.fn(),
-    handleGmail: vi.fn(),
-    handleOutlook: vi.fn(),
-    handleLifecycle: vi.fn(),
-    completeCallback: vi.fn(),
-  }));
+const {
+  upsertUser,
+  createUserApplication,
+  getCurrentUserSummary,
+  getMailboxDestination,
+  saveMailboxDestination,
+  handleGmail,
+  handleOutlook,
+  handleLifecycle,
+  completeCallback,
+} = vi.hoisted(() => ({
+  upsertUser: vi.fn(),
+  createUserApplication: vi.fn(),
+  getCurrentUserSummary: vi.fn(),
+  getMailboxDestination: vi.fn(),
+  saveMailboxDestination: vi.fn(),
+  handleGmail: vi.fn(),
+  handleOutlook: vi.fn(),
+  handleLifecycle: vi.fn(),
+  completeCallback: vi.fn(),
+}));
 
 vi.mock('@mail-bee/backend-services/composition', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@mail-bee/backend-services/composition')>();
@@ -28,6 +39,7 @@ vi.mock('@mail-bee/backend-services/composition', async (importOriginal) => {
     [actual.Tokens.UserService, { upsertUser, getCurrentUserSummary }],
     [actual.Tokens.ApplicationService, { createUserApplication, listUserApplications: vi.fn().mockResolvedValue([]) }],
     [actual.Tokens.OAuth2AuthorizationService, { completeCallback }],
+    [actual.Tokens.TelegramDestinationService, { get: getMailboxDestination, save: saveMailboxDestination }],
   ]);
   return { ...actual, createRequestScope: () => ({ get: (token: symbol) => services.get(token) }) };
 });
@@ -93,6 +105,8 @@ describe('MailBeeWorker over createApiApp', () => {
       aiUsage: { estimatedNeurons: 0, dailyNeuronLimit: 10, fallbackThreshold: 8 },
     });
     createUserApplication.mockResolvedValue({ applicationId: APP_ID });
+    getMailboxDestination.mockResolvedValue({ applicationId: APP_ID, destinationMode: 'email', telegram: null });
+    saveMailboxDestination.mockResolvedValue({ applicationId: APP_ID, destinationMode: 'both', telegram: null });
     handleGmail.mockResolvedValue(undefined);
     handleOutlook.mockResolvedValue(undefined);
     handleLifecycle.mockResolvedValue(undefined);
@@ -197,6 +211,46 @@ describe('MailBeeWorker over createApiApp', () => {
       expect(bad.status).toBe(400);
       const unsupported = await call('/user/application', json({ ...gmailBody, providerId: 'apple-icloud', connectionMethod: 'oauth2' }));
       expect(unsupported.status).toBe(400);
+    });
+
+    it('reads and saves a per-mailbox destination behind Access and the mutation guards', async () => {
+      const read = await call(`/user/application/destination?applicationId=${APP_ID}`);
+      expect(read.status).toBe(200);
+      await expect(read.json()).resolves.toMatchObject({ destination: { destinationMode: 'email' } });
+      expect(getMailboxDestination).toHaveBeenCalledWith(
+        { id: 'user-1', email: 'alice@example.com', anchorEmail: 'alice@example.com' },
+        APP_ID,
+      );
+
+      const body = {
+        applicationId: APP_ID,
+        destinationMode: 'telegram',
+        chatId: '-100123456789',
+        botToken: `123456789:${'a'.repeat(35)}`,
+      };
+      const saved = await call('/user/application/destination', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json', origin: ORIGIN },
+      });
+      expect(saved.status).toBe(200);
+      await expect(saved.json()).resolves.toMatchObject({ destination: { destinationMode: 'both' } });
+      expect(saveMailboxDestination).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-1' }), body);
+
+      const invalid = await call('/user/application/destination', {
+        method: 'PUT',
+        body: JSON.stringify({ ...body, chatId: 'not-a-chat-id' }),
+        headers: { 'content-type': 'application/json', origin: ORIGIN },
+      });
+      expect(invalid.status).toBe(400);
+      expect(saveMailboxDestination).toHaveBeenCalledTimes(1);
+
+      const crossOrigin = await call('/user/application/destination', {
+        method: 'PUT',
+        body: JSON.stringify(body),
+        headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+      });
+      expect(crossOrigin.status).toBe(403);
     });
 
     it('accepts a Referer from the same origin in place of Origin', async () => {

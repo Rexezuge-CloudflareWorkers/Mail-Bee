@@ -106,6 +106,7 @@ function assembleMetadata(
     providerId: row.provider_id,
     connectionMethod: row.connection_method,
     status: normalizeStatus(row),
+    forwardingDestination: row.forwarding_destination ?? 'email',
     contextIndexingEnabled: row.context_indexing_enabled !== 0,
     ragRetrievalEnabled: row.rag_retrieval_enabled !== 0,
     attachmentVisionEnabled: config.attachment_vision_enabled !== 'false',

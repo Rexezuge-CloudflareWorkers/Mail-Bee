@@ -1,4 +1,8 @@
-import type { ApplicationDto as ContractApplicationDto, ProcessedMessageDto } from '@mail-bee/contracts';
+import type {
+  ApplicationDto as ContractApplicationDto,
+  MailboxDestinationDto as ContractMailboxDestinationDto,
+  ProcessedMessageDto,
+} from '@mail-bee/contracts';
 
 /**
  * The wire shapes are the contract's (`@mail-bee/contracts`), so a renamed field
@@ -12,6 +16,10 @@ export type ApplicationStatus = ContractApplicationDto['status'];
 export type ApplicationDto = ContractApplicationDto;
 
 export type ForwardedMessageDto = ProcessedMessageDto;
+
+export type MailboxDestinationDto = ContractMailboxDestinationDto;
+
+export type DestinationMode = MailboxDestinationDto['destinationMode'];
 
 export type ApplicationFormValues = {
   displayName: string;

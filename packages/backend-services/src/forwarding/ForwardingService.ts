@@ -1,7 +1,15 @@
 import type { D1Queryable } from '@mail-bee/backend-data/utils';
-import { ConnectedApplicationDAO, ProcessedMessageDAO, ProviderSubscriptionDAO, UserDAO } from '@mail-bee/backend-data/dao';
+import {
+  ConnectedApplicationDAO,
+  ProcessedMessageDAO,
+  ProviderSubscriptionDAO,
+  TelegramDestinationDAO,
+  UserDAO,
+} from '@mail-bee/backend-data/dao';
+import type { DestinationMode } from '@mail-bee/shared/constants';
 import {
   CONNECTED_APPLICATION_STATUS_CONNECTED,
+  DESTINATION_MODE_TELEGRAM,
   PROVIDER_GOOGLE_GMAIL,
   PROVIDER_SUBSCRIPTION_STATUS_ACTIVE,
 } from '@mail-bee/shared/constants';
@@ -9,13 +17,8 @@ import type { ConnectedApplication, ProviderSubscription } from '@mail-bee/share
 import { GmailProviderUtil } from '@mail-bee/provider-clients/gmail';
 import { OutlookProviderUtil } from '@mail-bee/provider-clients/outlook';
 import { logTokenAdjacentError } from '@mail-bee/shared/utils';
-import {
-  NonRetryableError,
-  OAuth2TokenNonRetryableError,
-  ProviderApiNonRetryableError,
-  ProviderApiRetryableError,
-  RetryableError,
-} from '@rexezuge/errors';
+import { NonRetryableError, OAuth2TokenNonRetryableError, RetryableError } from '@rexezuge/errors';
+import { ForwardingOutcomeRecorder, errorCode, errorName, providerStatus } from './ForwardingOutcomeRecorder';
 import { OAuth2AccessTokenService } from '../oauth2/OAuth2AccessTokenService';
 import type { OAuth2AccessTokenServiceEnv } from '../oauth2/OAuth2AccessTokenService';
 import { bareAddress, buildForwardedMime } from './ForwardedMime';
@@ -56,6 +59,10 @@ const FORWARDING_RECIPIENT_PATTERN: RegExp = /^[^\s@]+@[^\s@][^\s.@]*\.[^\s@]+$/
 interface ResolvedForwarding {
   application: ConnectedApplication;
   recipient: string;
+  /**
+  Serializable: no bot token ever enters durable workflow state.
+  */
+  destinationMode: DestinationMode;
 }
 
 interface GmailMessageList {
@@ -65,8 +72,6 @@ interface GmailMessageList {
 }
 
 type ForwardOutcome = 'forwarded' | 'duplicate' | 'skipped';
-
-type ForwardingStage = 'fetch' | 'send' | 'record';
 
 /**
  * The product feature: take a message id from a provider webhook, fetch the
@@ -101,19 +106,34 @@ class ForwardingService {
       throw new NonRetryableError('Connected application is not authorized to read mail.');
     }
 
+    // The mode lives on the mailbox, so legacy mailboxes keep email forwarding
+    // until a user changes them. A Telegram mode without stored credentials is
+    // a permanent configuration error, not something a retry can fix.
+    const destinationMode: DestinationMode = application.forwardingDestination ?? 'email';
+
     // `user_email` is the frozen anchor. The sign-in address may have moved, so
     // read the mutable current address from the account itself. An empty
     // `current_email` must fall back to the anchor rather than produce an
-    // invalid recipient that `new EmailMessage()` rejects with a typeless error.
+    // invalid recipient that `new EmailMessage()` rejects with a typeless
+    // error. A Telegram-only mailbox never uses this address, so it need not
+    // be routable there.
     const userRow = await new UserDAO(this.env.DB).getRowByEmail(application.userEmail);
     const recipient: string = (userRow?.current_email?.trim() || application.userEmail).toLowerCase();
-    if (!FORWARDING_RECIPIENT_PATTERN.test(recipient)) {
+    if (destinationMode !== 'telegram' && !FORWARDING_RECIPIENT_PATTERN.test(recipient)) {
       throw new NonRetryableError('The account has no valid forwarding recipient.');
     }
 
-    // The access token is deliberately not returned: it would be persisted in
-    // durable workflow state between steps. Each step resolves a fresh one.
-    return { application, recipient };
+    if (destinationMode !== 'email') {
+      const destination = await new TelegramDestinationDAO(this.env.DB, masterKey).getByApplication(applicationId);
+      if (!destination) {
+        throw new NonRetryableError('Telegram forwarding is enabled but no Telegram destination is configured for this mailbox.');
+      }
+    }
+
+    // The access token and bot token are deliberately not returned: they would
+    // be persisted in durable workflow state between steps. Each step resolves
+    // its own credentials freshly.
+    return { application, recipient, destinationMode };
   }
 
   public async listGmailMessages(application: ConnectedApplication, notificationHistoryId: string): Promise<GmailMessageList | null> {
@@ -141,7 +161,7 @@ class ForwardingService {
     providerMessageId: string,
     providerThreadId?: string | null,
   ): Promise<ForwardOutcome> {
-    const { application, recipient } = resolved;
+    const { application, recipient, destinationMode } = resolved;
     const processedDAO = new ProcessedMessageDAO(this.env.DB);
     const started: boolean = await processedDAO.tryStart(
       application.applicationId,
@@ -152,6 +172,13 @@ class ForwardingService {
     );
     if (!started) {
       return 'duplicate';
+    }
+
+    // Telegram-only mailboxes still need the per-message dedup row, which the
+    // separate Telegram step records against. No MIME is built and no email is
+    // handed to Email Sending in this mode.
+    if (destinationMode === DESTINATION_MODE_TELEGRAM) {
+      return 'forwarded';
     }
 
     let raw: string;
@@ -195,7 +222,7 @@ class ForwardingService {
     // The message is delivered at this point. Bookkeeping failures must retry
     // only the write: throwing here would re-run the send and duplicate the
     // forward in the recipient's inbox.
-    await this.recordForwarded(processedDAO, application.applicationId, providerMessageId);
+    await new ForwardingOutcomeRecorder(processedDAO).forwarded(application.applicationId, providerMessageId);
     return 'forwarded';
   }
 
@@ -211,8 +238,10 @@ class ForwardingService {
   ): Promise<ForwardOutcome> {
     if (this.isMessageGone(application, error)) {
       const goneStatus: string = providerStatus(error)?.toString() ?? errorName(error);
-      await this.record(processedDAO, application.applicationId, providerMessageId, () =>
-        processedDAO.markSkipped(application.applicationId, providerMessageId, `fetch:E_PROVIDER_MESSAGE_GONE:${goneStatus}`),
+      await new ForwardingOutcomeRecorder(processedDAO).skipped(
+        application.applicationId,
+        providerMessageId,
+        `fetch:E_PROVIDER_MESSAGE_GONE:${goneStatus}`,
       );
       logTokenAdjacentError('warn', '[Forwarding] provider message no longer available; skipped', {
         applicationId: application.applicationId,
@@ -224,7 +253,7 @@ class ForwardingService {
     }
 
     const retryable: boolean = isRetryableFailure(error);
-    await this.recordFailure(processedDAO, application.applicationId, providerMessageId, 'fetch', error);
+    await new ForwardingOutcomeRecorder(processedDAO).failure(application.applicationId, providerMessageId, 'fetch', error);
     logTokenAdjacentError('error', `[Forwarding] raw message fetch failed (${retryable ? 'retryable' : 'permanent'})`, {
       applicationId: application.applicationId,
       providerMessageId,
@@ -248,7 +277,7 @@ class ForwardingService {
     const permanent: boolean =
       error instanceof NonRetryableError || error instanceof TypeError || (code !== undefined && !RETRYABLE_EMAIL_SEND_CODES.has(code));
 
-    await this.recordFailure(processedDAO, applicationId, providerMessageId, 'send', error);
+    await new ForwardingOutcomeRecorder(processedDAO).failure(applicationId, providerMessageId, 'send', error);
     // Token-adjacent: never interpolate the caught error, which can carry a
     // bearer token or the raw message body. The failure is persisted above.
     logTokenAdjacentError('error', `[Forwarding] send failed (${permanent ? 'permanent' : 'retryable'})`, {
@@ -261,61 +290,6 @@ class ForwardingService {
     throw permanent
       ? new NonRetryableError(`Email Sending refused the message (${code ?? errorName(error)}).`)
       : new RetryableError('Forwarding failed; will retry.');
-  }
-
-  private async recordForwarded(processedDAO: ProcessedMessageDAO, applicationId: string, providerMessageId: string): Promise<void> {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      try {
-        await processedDAO.markSummarized(applicationId, providerMessageId);
-        return;
-      } catch {
-        // Retry the write once; the send itself must not run again.
-      }
-    }
-    logTokenAdjacentError('error', '[Forwarding] message sent but recording the outcome failed', {
-      applicationId,
-      providerMessageId,
-      stage: 'record',
-    });
-  }
-
-  private async recordFailure(
-    processedDAO: ProcessedMessageDAO,
-    applicationId: string,
-    providerMessageId: string,
-    stage: ForwardingStage,
-    error: unknown,
-  ): Promise<void> {
-    await this.record(processedDAO, applicationId, providerMessageId, () =>
-      processedDAO.markError(applicationId, providerMessageId, ForwardingService.failureReason(stage, error)),
-    );
-  }
-
-  private async record(
-    processedDAO: ProcessedMessageDAO,
-    applicationId: string,
-    providerMessageId: string,
-    write: () => Promise<void>,
-  ): Promise<void> {
-    try {
-      await write();
-    } catch {
-      // A failed status write must not mask the original failure (or replace a
-      // retryable classification with a database error).
-      logTokenAdjacentError('error', '[Forwarding] failed to record forwarding outcome', {
-        applicationId,
-        providerMessageId,
-      });
-    }
-  }
-
-  /**
-   * A machine-readable reason stored in `processed_messages.error_message`.
-   * Never the caught message: provider errors can carry mailbox contents.
-   */
-  private static failureReason(stage: ForwardingStage, error: unknown): string {
-    const reason: string = errorCode(error) ?? providerStatus(error)?.toString() ?? errorName(error);
-    return `${stage}:${reason || 'unknown'}`;
   }
 
   private isMessageGone(application: ConnectedApplication, error: unknown): boolean {
@@ -342,27 +316,6 @@ class ForwardingService {
     }
     return OutlookProviderUtil.getRawMessage(accessToken, providerMessageId);
   }
-}
-
-function errorCode(error: unknown): string | undefined {
-  const code = (error as { code?: unknown })?.code;
-  return typeof code === 'string' && code ? code : undefined;
-}
-
-/**
- * Only provider errors carry a meaningful HTTP status. The base error classes
- * default to 400/502, which must not be logged as an upstream status.
- */
-function providerStatus(error: unknown): number | undefined {
-  if (error instanceof ProviderApiNonRetryableError || error instanceof ProviderApiRetryableError) {
-    const status = (error as { status?: unknown }).status;
-    return typeof status === 'number' ? status : undefined;
-  }
-  return undefined;
-}
-
-function errorName(error: unknown): string {
-  return error instanceof Error ? error.name : typeof error;
 }
 
 function isRetryableFailure(error: unknown): boolean {

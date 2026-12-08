@@ -257,6 +257,9 @@ class ProcessedMessageDAO extends BaseDAO {
       status: row.status,
       summarySentAt: row.summary_sent_at,
       errorMessage: row.error_message,
+      telegramStatus: row.telegram_status,
+      telegramErrorMessage: row.telegram_error_message,
+      telegramSentAt: row.telegram_sent_at,
       createdAt: row.created_at,
       updatedAt: row.updated_at,
     };
@@ -284,7 +287,7 @@ class ProcessedMessageDAO extends BaseDAO {
     }
 
     const rows: ProcessedMessageInternal[] = await this.all<ProcessedMessageInternal>(
-      `SELECT pm.processed_message_id, pm.application_id, pm.provider_id, pm.provider_message_id, pm.provider_thread_id, pm.provider_stable_message_fingerprint, pm.status, pm.summary_sent_at, pm.error_message, pm.created_at, pm.updated_at FROM processed_messages pm INNER JOIN connected_applications ca ON ca.application_id = pm.application_id WHERE ${conditions.join(' AND ')} ORDER BY pm.created_at DESC, pm.processed_message_id DESC LIMIT ?`,
+      `SELECT pm.processed_message_id, pm.application_id, pm.provider_id, pm.provider_message_id, pm.provider_thread_id, pm.provider_stable_message_fingerprint, pm.status, pm.summary_sent_at, pm.error_message, pm.telegram_status, pm.telegram_error_message, pm.telegram_sent_at, pm.created_at, pm.updated_at FROM processed_messages pm INNER JOIN connected_applications ca ON ca.application_id = pm.application_id WHERE ${conditions.join(' AND ')} ORDER BY pm.created_at DESC, pm.processed_message_id DESC LIMIT ?`,
       [...bindings, limit + 1],
     );
 
@@ -319,6 +322,9 @@ class ProcessedMessageDAO extends BaseDAO {
     'status',
     'summary_sent_at',
     'error_message',
+    'telegram_status',
+    'telegram_error_message',
+    'telegram_sent_at',
     'created_at',
     'updated_at',
   ].join(', ');

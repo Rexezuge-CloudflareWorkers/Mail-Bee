@@ -33,6 +33,8 @@ export { OAuth2AccessTokenCacheDAO } from './OAuth2AccessTokenCacheDAO';
 export { OAuth2AccessTokenRefreshStatusDAO } from './OAuth2AccessTokenRefreshStatusDAO';
 export { OAuth2AuthorizationSessionDAO } from './OAuth2AuthorizationSessionDAO';
 export { ProcessedMessageDAO } from './ProcessedMessageDAO';
+export { TelegramDestinationDAO } from './TelegramDestinationDAO';
+export { TelegramOutcomeDAO } from './TelegramOutcomeDAO';
 export type { ProcessedMessageStatusCounts, ListProcessedMessagesOptions } from './ProcessedMessageDAO';
 export { ProviderSubscriptionDAO } from './ProviderSubscriptionDAO';
 export { ApplicationIntegrationDAO } from './ApplicationIntegrationDAO';

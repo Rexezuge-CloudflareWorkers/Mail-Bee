@@ -5,6 +5,7 @@ import {
   CONNECTION_METHOD_OAUTH2,
 } from '@mail-bee/shared/constants';
 import { DatabaseError } from '@rexezuge/errors';
+import { EncryptedDAO } from '@rexezuge/d1';
 import type {
   ConnectedApplication,
   ConnectedApplicationCredentials,
@@ -15,7 +16,6 @@ import type {
   SenderDomainFilters,
 } from '@mail-bee/shared/model';
 import { LocaleUtil, TimestampUtil, TimeZoneUtil, UUIDUtil } from '@mail-bee/shared/utils';
-import { EncryptedDAO } from '@rexezuge/d1';
 import { ConnectedApplicationFlags } from './ConnectedApplicationFlags';
 import { METADATA_CONFIG_KEYS, assembleMetadata, migrateLegacyExcludeRules } from './ConnectedApplicationMetadataMapper';
 import type { MetadataConfigMap, MetadataConfigWriter } from './ConnectedApplicationMetadataMapper';
@@ -94,7 +94,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
   public async listMetadataByUserScope(scope: UserScope): Promise<ConnectedApplicationMetadata[]> {
     const where: UserScopeSql = userScopeSql(scope);
     const rows: ConnectedApplicationInternal[] = await this.all<ConnectedApplicationInternal>(
-      ` SELECT application_id, user_email, provider_email, display_name, provider_id, connection_method, encrypted_credentials, credentials_iv, status, context_indexing_enabled, rag_retrieval_enabled, max_context_documents, last_error_acknowledged_at, context_last_error_acknowledged_at, created_at, updated_at FROM connected_applications WHERE ${where.clause} ORDER BY updated_at DESC, created_at DESC `,
+      ` SELECT application_id, user_email, provider_email, display_name, provider_id, connection_method, encrypted_credentials, credentials_iv, status, forwarding_destination, context_indexing_enabled, rag_retrieval_enabled, max_context_documents, last_error_acknowledged_at, context_last_error_acknowledged_at, created_at, updated_at FROM connected_applications WHERE ${where.clause} ORDER BY updated_at DESC, created_at DESC `,
       [...where.bindings],
     );
     return Promise.all(rows.map((row: ConnectedApplicationInternal): Promise<ConnectedApplicationMetadata> => this.toMetadata(row)));
@@ -353,7 +353,7 @@ class ConnectedApplicationDAO extends EncryptedDAO {
     const where: UserScopeSql | null = scope ? userScopeSql(scope) : null;
     const bindings: string[] = where ? [applicationId, ...where.bindings] : [applicationId];
     const row: ConnectedApplicationInternal | null = await this.first<ConnectedApplicationInternal>(
-      ` SELECT application_id, user_email, provider_email, display_name, provider_id, connection_method, encrypted_credentials, credentials_iv, status, context_indexing_enabled, rag_retrieval_enabled, max_context_documents, last_error_acknowledged_at, context_last_error_acknowledged_at, created_at, updated_at FROM connected_applications WHERE application_id = ?${where ? ` AND ${where.clause}` : ''} LIMIT 1 `,
+      ` SELECT application_id, user_email, provider_email, display_name, provider_id, connection_method, encrypted_credentials, credentials_iv, status, forwarding_destination, context_indexing_enabled, rag_retrieval_enabled, max_context_documents, last_error_acknowledged_at, context_last_error_acknowledged_at, created_at, updated_at FROM connected_applications WHERE application_id = ?${where ? ` AND ${where.clause}` : ''} LIMIT 1 `,
       [...bindings],
     );
     return row ?? undefined;
