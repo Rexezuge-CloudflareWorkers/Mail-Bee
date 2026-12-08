@@ -5,6 +5,7 @@ import { UserIdentityService } from '@mail-bee/backend-services/identity';
 import { OAuth2AccessTokenService, OAuth2AuthorizationService } from '@mail-bee/backend-services/oauth2';
 import { ProcessingService } from '@mail-bee/backend-services/processing';
 import { WatchService } from '@mail-bee/backend-services/subscription';
+import { TelegramDestinationService } from '@mail-bee/backend-services/telegram';
 import { UserService } from '@mail-bee/backend-services/user';
 
 const env = {
@@ -21,6 +22,7 @@ describe('request composition', () => {
       'OAuth2AccessTokenService',
       'OAuth2AuthorizationService',
       'ProcessingService',
+      'TelegramDestinationService',
       'UserIdentityService',
       'UserService',
       'WatchService',
@@ -36,6 +38,7 @@ describe('request composition', () => {
     expect(scope.get(Tokens.OAuth2AccessTokenService)).toBeInstanceOf(OAuth2AccessTokenService);
     expect(scope.get(Tokens.OAuth2AuthorizationService)).toBeInstanceOf(OAuth2AuthorizationService);
     expect(scope.get(Tokens.ProcessingService)).toBeInstanceOf(ProcessingService);
+    expect(scope.get(Tokens.TelegramDestinationService)).toBeInstanceOf(TelegramDestinationService);
     expect(env.AES_ENCRYPTION_KEY_SECRET.get).not.toHaveBeenCalled();
   });
 

@@ -33,6 +33,22 @@ describe('SPA API client', () => {
     expect(authorize.fetchFn.mock.calls[0][1]).toMatchObject({ method: 'POST', body: '{"applicationId":"app-1"}' });
   });
 
+  it('reads and saves the per-mailbox forwarding destination', async () => {
+    const applicationId = '123e4567-e89b-42d3-a456-426614174000';
+    const read = transport(json({ destination: { applicationId, destinationMode: 'email', telegram: null } }));
+    await expect(read.api.getMailboxDestination({ query: { applicationId } })).resolves.toMatchObject({
+      destination: { destinationMode: 'email' },
+    });
+    expect(read.fetchFn.mock.calls[0][0]).toBe(`/user/application/destination?applicationId=${applicationId}`);
+    expect(read.fetchFn.mock.calls[0][1]).toMatchObject({ method: 'GET', credentials: 'same-origin' });
+
+    const save = transport(json({ destination: { applicationId, destinationMode: 'both', telegram: null } }));
+    const body = { applicationId, destinationMode: 'both' as const, chatId: '-100123456789' };
+    await save.api.saveMailboxDestination({ body });
+    expect(save.fetchFn.mock.calls[0][0]).toBe('/user/application/destination');
+    expect(save.fetchFn.mock.calls[0][1]).toMatchObject({ method: 'PUT', body: JSON.stringify(body) });
+  });
+
   it('surfaces the server envelope message on failure', async () => {
     const { api } = transport(json({ Exception: { Type: 'BadRequest', Message: 'bad input' } }, { status: 400 }));
     await expect(api.listApplications()).rejects.toThrow('bad input');

@@ -1,17 +1,18 @@
 # Mail-Bee
 
-Mail-Bee monitors a mailbox you own and forwards every new message, unchanged, to the email address you sign in with. It runs entirely on Cloudflare Workers: OAuth connections and webhook subscriptions live in a single Worker, a queue and Workflow do the forwarding, and delivery uses Cloudflare's [Email Sending binding](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/).
+Mail-Bee monitors a mailbox you own and forwards every new message, unchanged, to the email address you sign in with. Each mailbox can also deliver a plain-text notification to a Telegram chat, or use Telegram alone. It runs entirely on Cloudflare Workers: OAuth connections and webhook subscriptions live in a single Worker, a queue and Workflow do the forwarding, and email delivery uses Cloudflare's [Email Sending binding](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/).
 
 The repo is a trimmed descendant of Mail-Otter: it keeps that project's kit-based layering, identity, OAuth, webhook and background-worker framework as its foundation. The product surface uses only the identity, application, OAuth, subscription, webhook and forwarding paths — the AI summary, action, RAG, digest, integration and chat services have been removed rather than left unwired.
 
 ## How it works
 
-1. You sign in through **Cloudflare Access**. The Access email becomes your Mail-Bee account and the destination for forwarded mail.
+1. You sign in through **Cloudflare Access**. The Access email becomes your Mail-Bee account and the default destination for forwarded mail.
 2. You add a mailbox with your **own** Google or Microsoft OAuth client credentials. Credentials are encrypted with AES-GCM before they reach D1.
 3. You complete OAuth consent (PKCE + hashed state), then start monitoring. Mail-Bee creates a Gmail watch on your Pub/Sub topic or a Microsoft Graph inbox subscription.
 4. A provider webhook (validated by a per-subscription secret / `clientState`) enqueues a notification.
 5. The Workflow resolves the account and access token, fetches the original RFC 5322 message (Gmail `format=RAW`, Graph `$value`), deduplicates it in `processed_messages`, and calls `env.EMAIL.send(new EmailMessage(SEND_FROM, yourEmail, raw))`. The body, attachments and encodings are preserved byte-for-byte; the top-level header block is rebuilt so it satisfies Email Sending: `From` becomes `SEND_FROM`, `Received`/`DKIM`/`Return-Path` and other transport headers are dropped, a `Message-ID` and `Date` are added, and the original sender is kept in `Reply-To` and `X-Mail-Bee-Original-From`.
-6. Cron renews OAuth tokens and expiring mailbox subscriptions.
+6. If the mailbox is set to Telegram or both, a second durable step renders the subject, sender, date and a plain-text body excerpt (capped at 4096 characters) and sends it with the Telegram Bot API. Email and Telegram record their outcomes independently on the same forwarding-log row.
+7. Cron renews OAuth tokens and expiring mailbox subscriptions.
 
 ## Before you deploy
 
@@ -35,6 +36,14 @@ The repo is a trimmed descendant of Mail-Otter: it keeps that project's kit-base
 1. Register an app with `User.Read` and `Mail.Read` delegated permissions (offline access is requested automatically).
 2. Add the Mail-Bee redirect URI shown on the mailbox card as a web redirect URI.
 3. Enter the client ID and secret in the form. Graph subscriptions are created and renewed by Mail-Bee automatically.
+
+### Telegram destinations
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Add the bot to the chat that should receive mail, and send it `/start` there — a bot cannot initiate a private chat on its own. For a group, the numeric chat ID looks like `-100123456789`; for a private chat it is your user ID.
+3. In the mailbox card, open **Forwarding destination**, choose **Telegram only** or **Email and Telegram**, enter the chat ID and token, and save. Mail-Bee calls `getChat` to verify that the bot can see the chat, then seals the token with `AES_ENCRYPTION_KEY_SECRET`. The token is never shown again.
+
+Existing mailboxes keep email-only forwarding until you change them. Telegram delivery failures are permanent or retryable by Bot API status and appear in the forwarding log as `telegram:send:<code>`; they never re-send the email channel.
 
 ## Local development
 

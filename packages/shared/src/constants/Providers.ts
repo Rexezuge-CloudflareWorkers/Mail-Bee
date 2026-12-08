@@ -18,6 +18,10 @@ const PROVIDER_SUBSCRIPTION_STATUS_ERROR = 'error';
 
 const PROCESSED_MESSAGE_STATUS_PROCESSING = 'processing';
 
+const DESTINATION_MODE_EMAIL = 'email';
+const DESTINATION_MODE_TELEGRAM = 'telegram';
+const DESTINATION_MODE_BOTH = 'both';
+
 const SOURCE_TYPE_EMAIL = 'email';
 const PROCESSED_MESSAGE_STATUS_SUMMARIZED = 'summarized';
 const PROCESSED_MESSAGE_STATUS_SKIPPED = 'skipped';
@@ -82,6 +86,8 @@ type ProcessedMessageStatus =
   | typeof PROCESSED_MESSAGE_STATUS_SKIPPED
   | typeof PROCESSED_MESSAGE_STATUS_ERROR;
 
+type DestinationMode = typeof DESTINATION_MODE_EMAIL | typeof DESTINATION_MODE_TELEGRAM | typeof DESTINATION_MODE_BOTH;
+
 type EmailActionType =
   | typeof EMAIL_ACTION_TYPE_CALENDAR_ADD_EVENT
   | typeof EMAIL_ACTION_TYPE_EMAIL_DRAFT_REPLY
@@ -114,6 +120,9 @@ export {
   CONNECTED_APPLICATION_STATUS_ERROR,
   CONNECTION_METHOD_OAUTH2,
   CONNECTION_METHOD_IMAP_PASSWORD,
+  DESTINATION_MODE_BOTH,
+  DESTINATION_MODE_EMAIL,
+  DESTINATION_MODE_TELEGRAM,
   PROCESSED_MESSAGE_STATUS_ERROR,
   PROCESSED_MESSAGE_STATUS_PROCESSING,
   PROCESSED_MESSAGE_STATUS_SKIPPED,
@@ -157,6 +166,7 @@ export {
 export type {
   ConnectedAppStatus as ConnectedApplicationStatus,
   ConnectionMethod,
+  DestinationMode,
   EmailActionExecutionTrigger,
   EmailActionRiskLevel,
   EmailActionStatus,

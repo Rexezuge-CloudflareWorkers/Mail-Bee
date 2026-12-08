@@ -5,6 +5,7 @@ import type { OAuth2AccessTokenService } from '../oauth2/OAuth2AccessTokenServic
 import type { OAuth2AuthorizationService } from '../oauth2/OAuth2AuthorizationService';
 import type { ProcessingService } from '../processing/ProcessingService';
 import type { WatchService } from '../subscription/WatchService';
+import type { TelegramDestinationService } from '../telegram/TelegramDestinationService';
 import type { UserService } from '../user/UserService';
 
 /**
@@ -23,6 +24,7 @@ const Tokens = {
   OAuth2AccessTokenService: Symbol('OAuth2AccessTokenService') as Token<OAuth2AccessTokenService>,
   OAuth2AuthorizationService: Symbol('OAuth2AuthorizationService') as Token<OAuth2AuthorizationService>,
   ProcessingService: Symbol('ProcessingService') as Token<ProcessingService>,
+  TelegramDestinationService: Symbol('TelegramDestinationService') as Token<TelegramDestinationService>,
 } satisfies Record<string, Token<unknown>>;
 
 export { Tokens };

@@ -1,7 +1,7 @@
 import { AbstractWorkflowWorker } from '@mail-bee/backend-runtime/base';
 import { createD1SessionEnv } from '@mail-bee/backend-data/utils';
-import { ForwardingService } from '@mail-bee/backend-services/forwarding';
-import type { ForwardOutcome, ResolvedForwarding } from '@mail-bee/backend-services/forwarding';
+import { ForwardingService, TelegramForwarding } from '@mail-bee/backend-services/forwarding';
+import type { ForwardOutcome, ResolvedForwarding, TelegramDeliveryOutcome } from '@mail-bee/backend-services/forwarding';
 import { DatabaseError, NonRetryableError, OAuth2TokenNonRetryableError, RetryableError } from '@rexezuge/errors';
 import { logTokenAdjacentError } from '@mail-bee/shared/utils';
 import type { EmailQueueMessage } from '@mail-bee/shared/model';
@@ -21,7 +21,9 @@ class EmailProcessingWorkflow extends AbstractWorkflowWorker<EmailQueueMessage, 
     event: Readonly<WorkflowEvent<EmailQueueMessage>>,
     step: WorkflowStep,
   ): Promise<EmailProcessingWorkflowResult> {
-    const service = new ForwardingService(createD1SessionEnv(this.env));
+    const env = createD1SessionEnv(this.env);
+    const service = new ForwardingService(env);
+    const telegram = new TelegramForwarding(env);
     let forwarded = 0;
 
     const resolved: ResolvedForwarding = await step.do(
@@ -63,7 +65,17 @@ class EmailProcessingWorkflow extends AbstractWorkflowWorker<EmailQueueMessage, 
               }
             },
           );
-          if (outcome === 'forwarded') forwarded += 1;
+          let delivered: boolean = outcome === 'forwarded';
+          if (resolved.destinationMode !== 'email') {
+            const telegramOutcome: TelegramDeliveryOutcome = await EmailProcessingWorkflow.deliverViaTelegram(
+              step,
+              telegram,
+              resolved,
+              messageId,
+            );
+            if (telegramOutcome === 'sent') delivered = true;
+          }
+          if (delivered) forwarded += 1;
         }
 
         await step.do(
@@ -91,10 +103,44 @@ class EmailProcessingWorkflow extends AbstractWorkflowWorker<EmailQueueMessage, 
           }
         },
       );
-      if (outcome === 'forwarded') forwarded += 1;
+      let delivered: boolean = outcome === 'forwarded';
+      if (resolved.destinationMode !== 'email') {
+        const telegramOutcome: TelegramDeliveryOutcome = await EmailProcessingWorkflow.deliverViaTelegram(
+          step,
+          telegram,
+          resolved,
+          outlookMessageId,
+        );
+        if (telegramOutcome === 'sent') delivered = true;
+      }
+      if (delivered) forwarded += 1;
     }
 
     return { processed: true, applicationId: event.payload.applicationId, forwarded };
+  }
+
+  /**
+   * A separate step with its own retries keeps Telegram failures from
+   * re-delivering the email, and vice versa. Both steps are idempotent through
+   * their own per-channel marker on the same processed_messages row.
+   */
+  private static async deliverViaTelegram(
+    step: WorkflowStep,
+    telegram: TelegramForwarding,
+    resolved: ResolvedForwarding,
+    providerMessageId: string,
+  ): Promise<TelegramDeliveryOutcome> {
+    return step.do(
+      `Deliver Telegram Message ${providerMessageId}`,
+      { retries: { limit: 3, delay: '30 seconds', backoff: 'exponential' }, timeout: '3 minutes' },
+      async (): Promise<TelegramDeliveryOutcome> => {
+        try {
+          return await telegram.deliver(resolved, providerMessageId);
+        } catch (error: unknown) {
+          throw EmailProcessingWorkflow.toWorkflowError(error);
+        }
+      },
+    );
   }
 
   private static toWorkflowError(error: unknown): Error {

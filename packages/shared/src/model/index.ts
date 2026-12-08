@@ -10,6 +10,7 @@ export * from './ForwardedMessage';
 export * from './EmailRule';
 export * from './OAuth2AuthorizationSession';
 export * from './ProcessedMessage';
+export * from './TelegramDestination';
 export * from './ContextAuditLog';
 export * from './ProviderSubscription';
 export * from './Integration';

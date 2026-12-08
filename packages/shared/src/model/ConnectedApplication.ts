@@ -1,4 +1,4 @@
-import type { ConnectedApplicationStatus as ConnectedAppStatus, ConnectionMethod, ProviderId } from '../constants';
+import type { ConnectedApplicationStatus as ConnectedAppStatus, ConnectionMethod, DestinationMode, ProviderId } from '../constants';
 import type { EmailProcessingRule } from './EmailRule';
 
 interface SenderDomainFilters {
@@ -25,6 +25,10 @@ interface ConnectedAppMetadata {
   providerId: ProviderId;
   connectionMethod: ConnectionMethod;
   status: ConnectedAppStatus;
+  /**
+  Which channels receive forwarded mail for this mailbox. Defaults to email.
+  */
+  forwardingDestination?: DestinationMode;
   contextIndexingEnabled: boolean;
   ragRetrievalEnabled: boolean;
   attachmentVisionEnabled: boolean;
@@ -75,6 +79,7 @@ interface ConnectedAppInternal {
   encrypted_credentials: string;
   credentials_iv: string;
   status: ConnectedAppStatus;
+  forwarding_destination: DestinationMode;
   context_indexing_enabled: number;
   rag_retrieval_enabled: number;
   max_context_documents: number | null;

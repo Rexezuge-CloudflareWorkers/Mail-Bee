@@ -14,6 +14,7 @@
     "./oauth2": "./src/oauth2/index.ts",
     "./oauth2/*": "./src/oauth2/*.ts",
     "./subscription": "./src/subscription/index.ts",
+    "./telegram": "./src/telegram/index.ts",
     "./subscription/*": "./src/subscription/*.ts",
     "./user": "./src/user/index.ts",
     "./user/*": "./src/user/*.ts",

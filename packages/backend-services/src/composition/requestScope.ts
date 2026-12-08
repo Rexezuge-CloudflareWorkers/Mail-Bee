@@ -12,6 +12,8 @@ import { ProcessingService } from '@mail-bee/backend-services/processing';
 import type { ProcessingServiceEnv } from '@mail-bee/backend-services/processing';
 import { WatchService } from '@mail-bee/backend-services/subscription';
 import type { WatchServiceEnv } from '@mail-bee/backend-services/subscription';
+import { TelegramDestinationService } from '@mail-bee/backend-services/telegram';
+import type { TelegramDestinationServiceEnv } from '@mail-bee/backend-services/telegram';
 import { UserService } from '@mail-bee/backend-services/user';
 import type { UserServiceEnv } from '@mail-bee/backend-services/user';
 import { Tokens } from './tokens';
@@ -51,7 +53,8 @@ type ServiceEnvNarrowing = ApplicationServiceEnv &
   UserServiceEnv &
   OAuth2AccessTokenServiceEnv &
   OAuth2AuthorizationServiceEnv &
-  ProcessingServiceEnv;
+  ProcessingServiceEnv &
+  TelegramDestinationServiceEnv;
 
 type ScopeCoverage = [
   AssertCoversKeys<RequestScopeEnv, ApplicationServiceEnv>,
@@ -60,13 +63,14 @@ type ScopeCoverage = [
   AssertCoversKeys<RequestScopeEnv, OAuth2AccessTokenServiceEnv>,
   AssertCoversKeys<RequestScopeEnv, OAuth2AuthorizationServiceEnv>,
   AssertCoversKeys<RequestScopeEnv, ProcessingServiceEnv>,
+  AssertCoversKeys<RequestScopeEnv, TelegramDestinationServiceEnv>,
 ];
 
 /**
  * Instantiates the assertions above. A service that gains a required binding
  * the scope does not declare fails `pnpm run typecheck` here.
  */
-export const SCOPE_ENV_COVERAGE: ScopeCoverage = [true, true, true, true, true, true];
+export const SCOPE_ENV_COVERAGE: ScopeCoverage = [true, true, true, true, true, true, true];
 
 function memoize<T>(fn: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | undefined;
@@ -79,7 +83,7 @@ function memoize<T>(fn: () => Promise<T>): () => Promise<T> {
  * Earlier revisions bound every service inherited from Mail-Otter — AI, chat,
  * digest, actions, integrations — even though Mail-Bee has no route or workflow
  * that calls them. Those binds also forced unrelated bindings into this env
- * type. Keeping only the seven resolved tokens makes the env contract honest
+ * type. Keeping only the eight resolved tokens makes the env contract honest
  * and leaves the unused services to be created by their owners if needed.
  */
 function createRequestScope(env: RequestScopeEnv): Container {
@@ -123,6 +127,7 @@ function createRequestScope(env: RequestScopeEnv): Container {
   scope.bind(Tokens.OAuth2AccessTokenService, () => new OAuth2AccessTokenService(serviceEnv));
   scope.bind(Tokens.OAuth2AuthorizationService, () => new OAuth2AuthorizationService(serviceEnv));
   scope.bind(Tokens.ProcessingService, () => new ProcessingService(serviceEnv));
+  scope.bind(Tokens.TelegramDestinationService, () => new TelegramDestinationService(serviceEnv));
 
   return scope;
 }

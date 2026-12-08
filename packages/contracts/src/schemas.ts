@@ -14,6 +14,7 @@ const PROVIDER_IDS = ['google-gmail', 'microsoft-outlook', 'fastmail-jmap', 'yah
 const CONNECTION_METHODS = ['oauth2', 'imap-password'] as const;
 const APPLICATION_STATUSES = ['draft', 'connected', 'error'] as const;
 const PROCESSED_MESSAGE_STATUSES = ['processing', 'summarized', 'skipped', 'error'] as const;
+const DESTINATION_MODES = ['email', 'telegram', 'both'] as const;
 
 /**
 Which connection methods each provider accepts.
@@ -46,6 +47,12 @@ const nonEmptyStringSchema = (fieldName: string, maxLength: number = 2048) =>
 
 const ProviderIdSchema = z.enum(PROVIDER_IDS);
 const ConnectionMethodSchema = z.enum(CONNECTION_METHODS);
+const DestinationModeSchema = z.enum(DESTINATION_MODES);
+const TelegramChatIdSchema = z
+  .string()
+  .regex(/^-?\d{5,16}$/, 'chatId must be a numeric Telegram chat ID.')
+  .max(17);
+const TelegramBotTokenSchema = z.string().regex(/^\d{6,12}:[\w-]{30,64}$/i, 'botToken must be a Telegram bot token from BotFather.');
 
 /**
  * The create-application body. Every rule is a refinement on one object, so the
@@ -120,6 +127,7 @@ const ApplicationSchema = z.object({
   providerEmail: z.string().nullable().optional(),
   status: z.enum(APPLICATION_STATUSES),
   connectionMethod: ConnectionMethodSchema,
+  forwardingDestination: DestinationModeSchema.optional(),
   gmailPubsubTopicName: z.string().nullable().optional(),
   oauth2RedirectUri: z.string().optional(),
   webhookUrl: z.string().optional(),
@@ -137,6 +145,9 @@ const ProcessedMessageSchema = z.object({
   providerMessageId: z.string(),
   status: z.enum(PROCESSED_MESSAGE_STATUSES),
   errorMessage: z.string().nullable().optional(),
+  telegramStatus: z.enum(['sent', 'failed', 'skipped']).nullable().optional(),
+  telegramErrorMessage: z.string().nullable().optional(),
+  telegramSentAt: z.number().nullable().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -145,6 +156,38 @@ const ListProcessedMessagesQuerySchema = z.object({
   applicationId: UuidSchema.optional(),
   status: z.enum(PROCESSED_MESSAGE_STATUSES).optional(),
   cursor: nonEmptyStringSchema('cursor', 64).optional(),
+});
+
+/**
+ * The token is write-only: it is never part of a response. It may be omitted
+ * when updating an existing destination so a user can switch modes without
+ * re-entering it.
+ */
+const SaveMailboxDestinationBodySchema = z
+  .object({
+    applicationId: UuidSchema,
+    destinationMode: DestinationModeSchema,
+    chatId: TelegramChatIdSchema.optional(),
+    botToken: TelegramBotTokenSchema.optional(),
+  })
+  .refine((input): boolean => input.destinationMode === 'email' || Boolean(input.chatId), 'chatId is required for Telegram destinations.');
+
+const TelegramDestinationSchema = z.object({
+  applicationId: z.string(),
+  chatId: z.string(),
+  botUsername: z.string(),
+  configured: z.boolean(),
+  lastDeliveredAt: z.number().nullable(),
+  lastError: z.string().nullable(),
+  consecutiveFailures: z.number(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+
+const MailboxDestinationSchema = z.object({
+  applicationId: z.string(),
+  destinationMode: DestinationModeSchema,
+  telegram: TelegramDestinationSchema.nullable(),
 });
 
 const AcceptedSchema = z.object({ message: z.string() });
@@ -190,6 +233,8 @@ export {
   CONNECTION_METHODS,
   CreateApplicationBodySchema,
   CurrentUserSchema,
+  DESTINATION_MODES,
+  MailboxDestinationSchema,
   GmailWebhookBodySchema,
   GmailWebhookQuerySchema,
   ListProcessedMessagesQuerySchema,
@@ -199,5 +244,9 @@ export {
   PROCESSED_MESSAGE_STATUSES,
   PROVIDER_IDS,
   ProcessedMessageSchema,
+  SaveMailboxDestinationBodySchema,
+  TelegramChatIdSchema,
+  TelegramDestinationSchema,
+  TelegramBotTokenSchema,
   UuidSchema,
 };

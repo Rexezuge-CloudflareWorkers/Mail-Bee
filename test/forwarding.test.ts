@@ -156,6 +156,7 @@ describe('ForwardingService', () => {
     await expect(service.resolve(application.applicationId)).resolves.toEqual({
       application,
       recipient: 'anchor@example.com',
+      destinationMode: 'email',
     });
 
     mockGetRowByEmail.mockResolvedValue({ current_email: 'not-an-address' });

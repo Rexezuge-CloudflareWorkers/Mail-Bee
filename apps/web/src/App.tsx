@@ -10,6 +10,7 @@ import { useNotice } from './hooks/useNotice';
 import { useApplications } from './hooks/useApplications';
 import { Label } from './components/ui/Label';
 import { ConnectionBadge, WatchBadge } from './components/ui/Badge';
+import { MailboxDestination } from './components/MailboxDestination';
 
 const NOTICE_STATUS_LABELS = { success: 'Success', error: 'Error' } as const;
 
@@ -30,6 +31,7 @@ type ApplicationActions = {
 };
 
 type MessageState = ReturnType<typeof useForwardedMessages>;
+type ShowNotice = ReturnType<typeof useNotice>['showNotice'];
 
 function ConnectMailboxForm({
   form,
@@ -141,10 +143,12 @@ function MailboxCard({
   application,
   actions,
   messagesState,
+  showNotice,
 }: Readonly<{
   application: ApplicationDto;
   actions: ApplicationActions;
   messagesState: MessageState;
+  showNotice: ShowNotice;
 }>) {
   const watchStatus = application.watchStatus ?? 'none';
   const showMessages = messagesState.applicationId === application.applicationId;
@@ -199,6 +203,12 @@ function MailboxCard({
         </Button>
       </div>
 
+      <MailboxDestination
+        applicationId={application.applicationId}
+        initialMode={application.forwardingDestination ?? 'email'}
+        showNotice={showNotice}
+      />
+
       {showMessages && (
         <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-base)] p-3">
           <div className="mb-2 flex items-center justify-between">
@@ -220,12 +230,14 @@ function MailboxList({
   actions,
   messagesState,
   userEmail,
+  showNotice,
 }: Readonly<{
   loading: boolean;
   applications: ApplicationDto[];
   actions: ApplicationActions;
   messagesState: MessageState;
   userEmail: string;
+  showNotice: ShowNotice;
 }>) {
   if (loading) return <p className="text-sm text-[var(--color-text-muted)]">Loading mailboxes…</p>;
   if (applications.length === 0) {
@@ -241,7 +253,13 @@ function MailboxList({
   return (
     <div className="grid gap-4 md:grid-cols-2">
       {applications.map((application) => (
-        <MailboxCard key={application.applicationId} application={application} actions={actions} messagesState={messagesState} />
+        <MailboxCard
+          key={application.applicationId}
+          application={application}
+          actions={actions}
+          messagesState={messagesState}
+          showNotice={showNotice}
+        />
       ))}
     </div>
   );
@@ -330,6 +348,7 @@ export function Dashboard({ user }: Readonly<{ user: CurrentUserDto }>) {
             actions={actions}
             messagesState={messagesState}
             userEmail={user.email}
+            showNotice={showNotice}
           />
         </section>
       </main>
