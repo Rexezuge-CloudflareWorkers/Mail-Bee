@@ -189,6 +189,11 @@ class ForwardingService {
       return this.handleFetchFailure(processedDAO, application, providerMessageId, error);
     }
 
+    // The log label is recorded before the MIME rewrite drops the original
+    // Subject/From. Best-effort: the recorder swallows failures, so this can
+    // never turn a fetched message into a retry.
+    await new ForwardingOutcomeRecorder(processedDAO).headers(application.applicationId, providerMessageId, raw);
+
     let sender: string;
     let forwarded: string;
     try {

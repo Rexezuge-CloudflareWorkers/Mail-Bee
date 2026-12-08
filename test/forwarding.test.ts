@@ -8,6 +8,7 @@ const {
   mockMarkSummarized,
   mockMarkSkipped,
   mockMarkError,
+  mockRecordHeaders,
   mockGetRaw,
   mockGetOutlookRaw,
   mockGetToken,
@@ -18,6 +19,7 @@ const {
   mockMarkSummarized: vi.fn(),
   mockMarkSkipped: vi.fn(),
   mockMarkError: vi.fn(),
+  mockRecordHeaders: vi.fn(),
   mockGetRaw: vi.fn(),
   mockGetOutlookRaw: vi.fn(),
   mockGetToken: vi.fn(),
@@ -28,7 +30,13 @@ vi.mock('@mail-bee/backend-data/dao', () => ({
     return { getById: mockGetById };
   }),
   ProcessedMessageDAO: vi.fn(function () {
-    return { tryStart: mockTryStart, markSummarized: mockMarkSummarized, markSkipped: mockMarkSkipped, markError: mockMarkError };
+    return {
+      tryStart: mockTryStart,
+      markSummarized: mockMarkSummarized,
+      markSkipped: mockMarkSkipped,
+      markError: mockMarkError,
+      recordHeaders: mockRecordHeaders,
+    };
   }),
   ProviderSubscriptionDAO: vi.fn(function () {
     return { getByApplication: vi.fn(), updateGmailHistory: vi.fn() };
@@ -50,7 +58,7 @@ vi.mock('@mail-bee/backend-services/oauth2/OAuth2AccessTokenService', () => ({
   }),
 }));
 
-import { ForwardingService } from '@mail-bee/backend-services/forwarding';
+import { ForwardingService, extractMessageHeaders } from '@mail-bee/backend-services/forwarding';
 import type { ResolvedForwarding } from '@mail-bee/backend-services/forwarding';
 
 const application = {
@@ -232,6 +240,37 @@ describe('ForwardingService', () => {
 
     await expect(service.forwardMessage(resolvedFor(outlookApplication), 'throttled')).rejects.toThrow('will retry');
     expect(mockMarkError).toHaveBeenCalledWith(outlookApplication.applicationId, 'throttled', 'fetch:503');
+  });
+
+  it('records the original subject and sender for the forwarding log', async () => {
+    mockGetOutlookRaw.mockResolvedValue(
+      ['From: =?UTF-8?Q?Caf=C3=A9?= <sender@other.example>', 'Subject: =?UTF-8?B?SGVsbG8g4oaSIHdvcmxk?= ', '', 'Body'].join('\r\n'),
+    );
+    const send = vi.fn().mockResolvedValue({ messageId: 'sent-1' });
+    const service = makeService(send);
+
+    expect(await service.forwardMessage(resolvedFor(outlookApplication), 'outlook-headers')).toBe('forwarded');
+    expect(mockRecordHeaders).toHaveBeenCalledWith(outlookApplication.applicationId, 'outlook-headers', {
+      subject: 'Hello → world',
+      sender: 'Café <sender@other.example>',
+    });
+  });
+
+  it('does not block delivery when recording headers fails', async () => {
+    mockRecordHeaders.mockRejectedValue(new Error('d1 unavailable'));
+    const send = vi.fn().mockResolvedValue({ messageId: 'sent-1' });
+    const service = makeService(send);
+
+    await expect(service.forwardMessage(resolvedFor(application), 'headers-fail')).resolves.toBe('forwarded');
+    expect(send).toHaveBeenCalledTimes(1);
+    // The recorder retries the write once, then gives up without surfacing.
+    expect(mockRecordHeaders).toHaveBeenCalledTimes(2);
+  });
+
+  it('extracts no headers from a message without a header block', () => {
+    expect(extractMessageHeaders('just a body')).toEqual({ subject: null, sender: null });
+    const longSubject = extractMessageHeaders(`Subject: ${'x'.repeat(300)}\r\n\r\nBody`);
+    expect(longSubject.subject).toHaveLength(256);
   });
 
   it('does not resend when recording the outcome fails after delivery', async () => {

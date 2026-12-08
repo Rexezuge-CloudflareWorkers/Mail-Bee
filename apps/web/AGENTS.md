@@ -1,6 +1,6 @@
 # apps/web
 
-Vite + React dashboard. `src/App.tsx` is the composition root: kit `Unauthorized` gate, notice bar, connect form, mailbox cards and forwarding log.
+Vite + React dashboard. `src/App.tsx` is the composition root: kit `Unauthorized` gate, notice bar, account header, mailbox summary/filter strip and the mailbox list. The connect form lives in `ConnectMailboxModal` (opened on demand), mailbox cards in `MailboxCard` (one derived status and primary action per card, kit `ConfirmDeleteModal` for deletion, setup details collapsed behind a disclosure), the forwarding log in `ForwardedMessages` (subject/sender rows with cursor load-more), and status derivation/formatting helpers in `src/lib/mailboxState.ts` / `src/lib/format.ts`. API timestamps are unix seconds — format them through `lib/format`, never `new Date(ts)` directly.
 
 Rules:
 

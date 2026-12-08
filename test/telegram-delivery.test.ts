@@ -2,16 +2,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NonRetryableError, RetryableError } from '@rexezuge/errors';
 import { HttpFetchError, StubHttpClient } from '@mail-bee/provider-clients';
 
-const { mockGetCredentials, mockRecordDelivery, mockGetTelegramOutcome, mockMarkTelegramOutcome, mockGetRaw, mockGetToken } = vi.hoisted(
-  () => ({
-    mockGetCredentials: vi.fn(),
-    mockRecordDelivery: vi.fn(),
-    mockGetTelegramOutcome: vi.fn(),
-    mockMarkTelegramOutcome: vi.fn(),
-    mockGetRaw: vi.fn(),
-    mockGetToken: vi.fn(),
-  }),
-);
+const {
+  mockGetCredentials,
+  mockRecordDelivery,
+  mockGetTelegramOutcome,
+  mockMarkTelegramOutcome,
+  mockRecordHeaders,
+  mockGetRaw,
+  mockGetToken,
+} = vi.hoisted(() => ({
+  mockGetCredentials: vi.fn(),
+  mockRecordDelivery: vi.fn(),
+  mockGetTelegramOutcome: vi.fn(),
+  mockMarkTelegramOutcome: vi.fn(),
+  mockRecordHeaders: vi.fn(),
+  mockGetRaw: vi.fn(),
+  mockGetToken: vi.fn(),
+}));
 
 vi.mock('@mail-bee/backend-data/dao', () => ({
   TelegramDestinationDAO: vi.fn(function () {
@@ -19,6 +26,9 @@ vi.mock('@mail-bee/backend-data/dao', () => ({
   }),
   TelegramOutcomeDAO: vi.fn(function () {
     return { get: mockGetTelegramOutcome, mark: mockMarkTelegramOutcome };
+  }),
+  ProcessedMessageDAO: vi.fn(function () {
+    return { recordHeaders: mockRecordHeaders };
   }),
 }));
 vi.mock('@mail-bee/provider-clients/gmail', () => ({
@@ -80,6 +90,12 @@ describe('TelegramForwarding', () => {
     expect(body.disable_web_page_preview).toBe(true);
     expect(mockMarkTelegramOutcome).toHaveBeenCalledWith(application.applicationId, 'msg-1', 'sent', null, 'telegram');
     expect(mockRecordDelivery).toHaveBeenCalledWith(application.applicationId, true, null);
+    // A Telegram-only mailbox never fetches in the email step, so the log
+    // label is recorded here instead.
+    expect(mockRecordHeaders).toHaveBeenCalledWith(application.applicationId, 'msg-1', {
+      subject: 'Hello',
+      sender: 'sender@example.com',
+    });
   });
 
   it('treats a rate limit as retryable and records the code', async () => {

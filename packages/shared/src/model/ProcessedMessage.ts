@@ -11,6 +11,8 @@ interface ProcessedMessage {
   status: ProcessedMessageStatus;
   summarySentAt?: number | null;
   errorMessage?: string | null;
+  subject?: string | null;
+  sender?: string | null;
   telegramStatus?: TelegramOutcome | null;
   telegramErrorMessage?: string | null;
   telegramSentAt?: number | null;
@@ -28,6 +30,8 @@ interface ProcessedMessageInternal {
   status: ProcessedMessageStatus;
   summary_sent_at: number | null;
   error_message: string | null;
+  subject: string | null;
+  sender: string | null;
   telegram_status: TelegramOutcome | null;
   telegram_error_message: string | null;
   telegram_sent_at: number | null;

@@ -8,6 +8,10 @@
     {
       "name": "0002_mailbox_destinations.sql",
       "sha256": "bb2347b27d49165897367c19cfc2f14af73899463f6204a85517bf2a7544e8b8"
+    },
+    {
+      "name": "0003_processed_message_headers.sql",
+      "sha256": "c24c7ee72e9fbd808dd92ca8fba09df52c6f62b24b0056d287cb1bdbac2867cb"
     }
   ]
 }
