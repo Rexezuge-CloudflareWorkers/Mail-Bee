@@ -11,7 +11,11 @@ type UseApplicationsOptions = {
 export function useApplications({ showNotice }: UseApplicationsOptions) {
   const [applications, setApplications] = useState<ApplicationDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  // The mailbox an action is in flight for, so one card spinning does not
+  // freeze every other card's buttons.
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const busy = creating || busyId !== null;
 
   const loadApplications = useCallback(async () => {
     try {
@@ -32,7 +36,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
   }, [loadApplications]);
 
   const createApplication = async (values: ApplicationFormValues): Promise<boolean> => {
-    setBusy(true);
+    setCreating(true);
     try {
       const topic = values.gmailPubsubTopicName.trim();
       const gmailOptions = values.providerId === 'google-gmail' && topic ? { gmailPubsubTopicName: topic } : {};
@@ -52,12 +56,12 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
       showNotice('error', errorMessage(error, 'Unable to create mailbox.'));
       return false;
     } finally {
-      setBusy(false);
+      setCreating(false);
     }
   };
 
   const deleteApplication = async (applicationId: string) => {
-    setBusy(true);
+    setBusyId(applicationId);
     try {
       await api.deleteApplication({ query: { applicationId } });
       setApplications((current) => current.filter((app) => app.applicationId !== applicationId));
@@ -65,23 +69,23 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to delete mailbox.'));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   const authorize = async (applicationId: string) => {
-    setBusy(true);
+    setBusyId(applicationId);
     try {
       const data = await api.createOAuth2Authorization({ body: { applicationId } });
       location.assign(data.authorizationUrl);
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to start OAuth2 authorization.'));
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   const startMonitoring = async (applicationId: string) => {
-    setBusy(true);
+    setBusyId(applicationId);
     try {
       const data = await api.startApplicationWatch({ body: { applicationId } });
       showNotice('success', `Monitoring started. Webhook: ${data.webhookUrl}`);
@@ -89,12 +93,12 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to start monitoring.'));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
   const stopMonitoring = async (applicationId: string) => {
-    setBusy(true);
+    setBusyId(applicationId);
     try {
       await api.stopApplicationWatch({ body: { applicationId } });
       showNotice('success', 'Monitoring stopped.');
@@ -102,7 +106,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
     } catch (error) {
       showNotice('error', errorMessage(error, 'Unable to stop monitoring.'));
     } finally {
-      setBusy(false);
+      setBusyId(null);
     }
   };
 
@@ -110,6 +114,7 @@ export function useApplications({ showNotice }: UseApplicationsOptions) {
     applications,
     loading,
     busy,
+    busyId,
     createApplication,
     deleteApplication,
     authorize,

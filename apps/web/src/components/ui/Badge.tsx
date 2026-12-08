@@ -1,34 +1,36 @@
+import { Activity, CircleAlert, Clock, KeyRound } from 'lucide-react';
 import { Badge } from '@rexezuge/web';
 import type { BadgeVariant } from '@rexezuge/web';
-import type { ApplicationStatus } from '../../types';
+import { mailboxStateKind } from '../../lib/mailboxState';
+import type { MailboxStateKind } from '../../lib/mailboxState';
+import type { ApplicationDto } from '../../types';
 
-function titleCase(status: string): string {
-  return status.charAt(0).toUpperCase() + status.slice(1);
-}
+const STATE_PRESENTATION: Record<MailboxStateKind, { label: string; variant: BadgeVariant }> = {
+  monitoring: { label: 'Monitoring', variant: 'success' },
+  'needs-setup': { label: 'Needs authorization', variant: 'warning' },
+  paused: { label: 'Not monitoring', variant: 'neutral' },
+  error: { label: 'Error', variant: 'error' },
+};
 
-function statusVariant(status: string): BadgeVariant {
-  switch (status) {
-    case 'connected':
-    case 'active': {
-      return 'success';
-    }
-    case 'error': {
-      return 'error';
-    }
-    case 'draft':
-    case 'stopped': {
-      return 'warning';
-    }
-    default: {
-      return 'neutral';
-    }
-  }
-}
+const STATE_ICONS: Record<MailboxStateKind, typeof Activity> = {
+  monitoring: Activity,
+  'needs-setup': KeyRound,
+  paused: Clock,
+  error: CircleAlert,
+};
 
-export function ConnectionBadge({ status }: Readonly<{ status: ApplicationStatus }>) {
-  return <Badge variant={statusVariant(status)}>{titleCase(status)}</Badge>;
-}
-
-export function WatchBadge({ status }: Readonly<{ status: string }>) {
-  return <Badge variant={statusVariant(status)}>{status === 'none' ? 'Not monitoring' : titleCase(status)}</Badge>;
+/**
+ * The card's single status pill: icon + label, so the state reads without
+ * colour vision and without combining two badges.
+ */
+export function MailboxStateBadge({ application }: Readonly<{ application: ApplicationDto }>) {
+  const kind = mailboxStateKind(application);
+  const presentation = STATE_PRESENTATION[kind];
+  const Icon = STATE_ICONS[kind];
+  return (
+    <Badge variant={presentation.variant} className="gap-1.5">
+      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+      {presentation.label}
+    </Badge>
+  );
 }

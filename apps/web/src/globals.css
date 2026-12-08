@@ -6,6 +6,10 @@
 @source "../node_modules/@rexezuge/web/dist/*.js";
 
 @theme {
+  --font-sans: ui-sans-system, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 10px 28px rgb(0 0 0 / 0.28);
+
   /* Warm dark palette */
   --color-surface-base: #100f0d;
   --color-surface-1: #1a1814;
@@ -16,7 +20,7 @@
   --color-border-muted: #3a3530;
   --color-text-primary: #f5f0eb;
   --color-text-secondary: #b0a89a;
-  --color-text-muted: #7a7068;
+  --color-text-muted: #9a8f82;
 
   /* Semantic status colors */
   --color-success-bg: #0e2d22;
@@ -30,9 +34,9 @@
   --color-neutral-bg: #252219;
   --color-neutral-text: #b0a89a;
 
-  /* Accent */
-  --color-accent: #6ee7b7;
-  --color-accent-dim: #4fd1a0;
+  /* Accent: honey, so primary actions stay distinct from the green success tone */
+  --color-accent: #f2b84b;
+  --color-accent-dim: #d99a2b;
 
   /* Animations */
   --animate-fade-in: fade-in 0.2s ease-out both;
@@ -89,5 +93,5 @@
 }
 
 ::selection {
-  background: rgba(110, 231, 183, 0.2);
+  background: rgba(242, 184, 75, 0.28);
 }

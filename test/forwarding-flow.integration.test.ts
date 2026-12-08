@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
     status: 'connected',
     connectionMethod: 'oauth2',
   },
-  processed: new Map<string, { status: string; reason?: string }>(),
+  processed: new Map<string, { status: string; reason?: string; subject?: string | null; sender?: string | null }>(),
   subscription: { subscriptionId: 'sub-1', applicationId: 'app-1', webhookSecretHash: '', status: 'active' },
   sent: [] as Array<{ from: string; to: string; raw: string }>,
   touched: [] as string[],
@@ -46,12 +46,20 @@ vi.mock('@mail-bee/backend-data/dao', () => ({
         return true;
       },
       markSummarized: async (applicationId: string, messageId: string) => {
-        state.processed.set(`${applicationId}:${messageId}`, { status: 'summarized' });
+        const entry = state.processed.get(`${applicationId}:${messageId}`) ?? { status: 'processing' };
+        state.processed.set(`${applicationId}:${messageId}`, { ...entry, status: 'summarized' });
       },
       markSkipped: async (applicationId: string, messageId: string, reason: string) => {
-        state.processed.set(`${applicationId}:${messageId}`, { status: 'skipped', reason });
+        const entry = state.processed.get(`${applicationId}:${messageId}`) ?? { status: 'processing' };
+        state.processed.set(`${applicationId}:${messageId}`, { ...entry, status: 'skipped', reason });
       },
       markError: vi.fn(),
+      recordHeaders: async (applicationId: string, messageId: string, headers: { subject: string | null; sender: string | null }) => {
+        const entry = state.processed.get(`${applicationId}:${messageId}`);
+        if (!entry) return;
+        entry.subject = headers.subject;
+        entry.sender = headers.sender;
+      },
     };
   }),
 }));
@@ -161,6 +169,10 @@ describe('forwarding flow', () => {
     expect(forwarded.raw).not.toContain('Received:');
     expect(forwarded.raw.endsWith('Attached below.')).toBe(true);
     expect(state.processed.get('app-1:provider-1')?.status).toBe('summarized');
+    expect(state.processed.get('app-1:provider-1')).toMatchObject({
+      subject: 'Invoice',
+      sender: 'Sender <sender@other.example>',
+    });
 
     expect(await service.forwardMessage(resolved, 'provider-1')).toBe('duplicate');
     expect(state.sent).toHaveLength(1);

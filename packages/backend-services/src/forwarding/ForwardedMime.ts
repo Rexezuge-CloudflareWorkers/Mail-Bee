@@ -160,6 +160,92 @@ function formatHeader(name: string, value: string): string {
   return `${name}: ${sanitizeHeaderValue(value)}`;
 }
 
+const MESSAGE_SUBJECT_MAX_LENGTH = 256;
+const MESSAGE_SENDER_MAX_LENGTH = 320;
+
+export interface MessageHeaders {
+  subject: string | null;
+  sender: string | null;
+}
+
+function decodeHeaderBytes(bytes: Uint8Array, charset: string): string {
+  try {
+    return new TextDecoder(charset).decode(bytes);
+  } catch {
+    return new TextDecoder().decode(bytes);
+  }
+}
+
+function decodeBase64Header(value: string, charset: string): string {
+  const binary: string = atob(value.replaceAll(/\s/g, ''));
+  const bytes: Uint8Array = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return decodeHeaderBytes(bytes, charset);
+}
+
+function decodeQuotedPrintableHeader(value: string, charset: string): string {
+  const bytes: number[] = [];
+  const encoder: TextEncoder = new TextEncoder();
+  for (let index = 0; index < value.length; index += 1) {
+    const text: string = value[index];
+    if (text === '=' && /^[0-9a-f]{2}$/i.test(value.slice(index + 1, index + 3))) {
+      bytes.push(Number.parseInt(value.slice(index + 1, index + 3), 16));
+      index += 2;
+    } else if (text === '_') {
+      bytes.push(...encoder.encode(' '));
+    } else {
+      bytes.push(...encoder.encode(text));
+    }
+  }
+  return decodeHeaderBytes(new Uint8Array(bytes), charset);
+}
+
+/**
+ * Decodes RFC 2047 encoded-words so a stored subject/sender reads the way the
+ * sender wrote it (`=?UTF-8?B?…?=`), not as wire markup. Best-effort: a word
+ * that fails to decode is kept verbatim rather than dropping the header.
+ */
+function decodeEncodedWords(value: string): string {
+  return value.replaceAll(/=\?([^?]+)\?([bq])\?([^?]*)\?=/gi, (whole: string, charset: string, encoding: string, text: string) => {
+    try {
+      // In a Q-encoded word `_` is a space byte; the decoder's own `_` handling
+      // is only for bare text, so expand it before decoding either form.
+      return encoding.toLowerCase() === 'b'
+        ? decodeBase64Header(text, charset)
+        : decodeQuotedPrintableHeader(text.replaceAll('_', ' '), charset);
+    } catch {
+      return whole;
+    }
+  });
+}
+
+function headerForDisplay(value: string | undefined, maxLength: number): string | null {
+  if (!value) return null;
+  const cleaned: string = [...decodeEncodedWords(value)]
+    .map((character: string) => (character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127 ? ' ' : character))
+    .join('')
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+/**
+ * The original Subject/From of a stored message, for the forwarding log. The
+ * email path rewrites both headers when forwarding, so the log needs its own
+ * extraction from the untouched provider bytes. Never throws: a message with
+ * no parseable header block simply has no readable label.
+ */
+export function extractMessageHeaders(raw: string): MessageHeaders {
+  const { headerText } = splitMessage(raw);
+  const headers: MimeHeader[] = parseHeaders(headerText);
+  const find = (name: string): string | undefined => headers.find((header) => header.name.toLowerCase() === name)?.value;
+  return {
+    subject: headerForDisplay(find('subject'), MESSAGE_SUBJECT_MAX_LENGTH),
+    sender: headerForDisplay(find('from'), MESSAGE_SENDER_MAX_LENGTH),
+  };
+}
+
 function messageIdDomain(from: string): string {
   const at: number = from.lastIndexOf('@');
   const domain: string = at === -1 ? '' : from.slice(at + 1);

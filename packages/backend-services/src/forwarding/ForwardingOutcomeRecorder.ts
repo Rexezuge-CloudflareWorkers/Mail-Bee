@@ -1,6 +1,7 @@
 import type { ProcessedMessageDAO } from '@mail-bee/backend-data/dao';
 import { logTokenAdjacentError } from '@mail-bee/shared/utils';
 import { ProviderApiNonRetryableError, ProviderApiRetryableError } from '@rexezuge/errors';
+import { extractMessageHeaders } from './ForwardedMime';
 
 type ForwardingStage = 'fetch' | 'send' | 'record';
 
@@ -23,6 +24,30 @@ class ForwardingOutcomeRecorder {
       }
     }
     logTokenAdjacentError('error', '[Forwarding] message sent but recording the outcome failed', {
+      applicationId,
+      providerMessageId,
+      stage: 'record',
+    });
+  }
+
+  /**
+   * Persists the original Subject/From for the forwarding log. Purely a
+   * readability nicety: a failed write is logged by classification only (the
+   * values themselves are mailbox contents) and never surfaces, so it cannot
+   * turn a delivered message into a retry — or a second send.
+   */
+  public async headers(applicationId: string, providerMessageId: string, raw: string): Promise<void> {
+    const headers = extractMessageHeaders(raw);
+    if (!headers.subject && !headers.sender) return;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        await this.dao.recordHeaders(applicationId, providerMessageId, headers);
+        return;
+      } catch {
+        // Retry the write once; the send itself must not run again.
+      }
+    }
+    logTokenAdjacentError('error', '[Forwarding] failed to record message headers for the log', {
       applicationId,
       providerMessageId,
       stage: 'record',

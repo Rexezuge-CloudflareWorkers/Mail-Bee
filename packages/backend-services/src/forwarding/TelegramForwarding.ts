@@ -1,4 +1,4 @@
-import { TelegramDestinationDAO, TelegramOutcomeDAO } from '@mail-bee/backend-data/dao';
+import { ProcessedMessageDAO, TelegramDestinationDAO, TelegramOutcomeDAO } from '@mail-bee/backend-data/dao';
 import type { D1Queryable } from '@mail-bee/backend-data/utils';
 import type { DestinationMode } from '@mail-bee/shared/constants';
 import { PROVIDER_GOOGLE_GMAIL } from '@mail-bee/shared/constants';
@@ -13,6 +13,7 @@ import { NonRetryableError, RetryableError } from '@rexezuge/errors';
 import { OAuth2AccessTokenService } from '../oauth2/OAuth2AccessTokenService';
 import type { OAuth2AccessTokenServiceEnv } from '../oauth2/OAuth2AccessTokenService';
 import type { ResolvedForwarding } from './ForwardingService';
+import { ForwardingOutcomeRecorder } from './ForwardingOutcomeRecorder';
 
 const FORWARDING_TOKEN_MIN_VALID_SECONDS = 300;
 const MESSAGE_GONE_HTTP_STATUSES: ReadonlySet<number> = new Set([404, 410]);
@@ -28,6 +29,7 @@ interface TelegramForwardingDeps {
   client?: IHttpClient;
   destinationDAO?: () => Promise<TelegramDestinationDAO>;
   outcomeDAO?: () => Promise<TelegramOutcomeDAO>;
+  processedMessageDAO?: () => Promise<ProcessedMessageDAO>;
 }
 
 /**
@@ -41,6 +43,7 @@ class TelegramForwarding {
     client: IHttpClient | undefined;
     destinationDAO: () => Promise<TelegramDestinationDAO>;
     outcomeDAO: () => Promise<TelegramOutcomeDAO>;
+    processedMessageDAO: () => Promise<ProcessedMessageDAO>;
   };
 
   constructor(
@@ -54,6 +57,7 @@ class TelegramForwarding {
       client: deps.client,
       destinationDAO: deps.destinationDAO ?? (async () => new TelegramDestinationDAO(db, await masterKey())),
       outcomeDAO: deps.outcomeDAO ?? (() => Promise.resolve(new TelegramOutcomeDAO(db))),
+      processedMessageDAO: deps.processedMessageDAO ?? (async () => new ProcessedMessageDAO(db)),
     };
   }
 
@@ -90,6 +94,21 @@ class TelegramForwarding {
       });
       if (gone) return 'skipped';
       throw new RetryableError('Telegram delivery fetch failed; will retry.');
+    }
+
+    // Telegram-only mailboxes never fetch the raw message in the email step,
+    // so this is their only chance to label the forwarding log. Best-effort:
+    // the recorder swallows write failures, and a DAO construction failure is
+    // caught here, so neither can block (or duplicate) the Telegram send.
+    try {
+      const processedDAO: ProcessedMessageDAO = await this.deps.processedMessageDAO();
+      await new ForwardingOutcomeRecorder(processedDAO).headers(application.applicationId, providerMessageId, raw);
+    } catch {
+      logTokenAdjacentError('error', '[Telegram] failed to record message headers for the log', {
+        applicationId: application.applicationId,
+        providerMessageId,
+        stage: 'record',
+      });
     }
 
     const text: string = buildTelegramText(raw, application.providerEmail ?? application.applicationId);
