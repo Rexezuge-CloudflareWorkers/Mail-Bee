@@ -39,7 +39,7 @@
     "@rexezuge/identity": "catalog:",
     "@rexezuge/runtime": "catalog:",
     "@rexezuge/shared": "catalog:",
-    "jose": "6.2.18"
+    "jose": "6.2.19"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
