@@ -31,8 +31,8 @@ catalogs:
       specifier: 1.22.1
       version: 1.22.1
     '@rexezuge/shared':
-      specifier: 1.22.1
-      version: 1.22.1
+      specifier: 2.0.0
+      version: 2.0.0
     '@rexezuge/testing':
       specifier: 1.22.1
       version: 1.22.1
@@ -76,7 +76,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       '@rexezuge/testing':
         specifier: 'catalog:'
         version: 1.22.1(chanfana@3.7.0)(hono@4.13.21)(zod@4.6.7)
@@ -187,7 +187,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       chanfana:
         specifier: 3.7.0
         version: 3.7.0
@@ -233,7 +233,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
     devDependencies:
       '@types/node':
         specifier: 26.6.6
@@ -316,7 +316,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
     devDependencies:
       '@types/node':
         specifier: 26.6.6
@@ -335,7 +335,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
     devDependencies:
       '@types/node':
         specifier: 26.6.6
@@ -372,7 +372,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       jose:
         specifier: 6.2.19
         version: 6.2.19
@@ -407,7 +407,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       html-to-text:
         specifier: 10.0.1
         version: 10.0.1
@@ -432,7 +432,7 @@ importers:
         version: 1.22.1
       '@rexezuge/shared':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
     devDependencies:
       '@types/node':
         specifier: 26.6.6
@@ -1446,6 +1446,9 @@ packages:
 
   '@rexezuge/shared@1.22.1':
     resolution: {integrity: sha512-BvtdJNb5/W+0hSWquLCsYX8z5CCELGvE+Kq7f88TXa+LFYcQTPs2nKSjOXSdU8fJ3485hHNAryGnBtt2mc00XQ==}
+
+  '@rexezuge/shared@2.0.0':
+    resolution: {integrity: sha512-gFk2rlSjOWQ4iawny5QzO6rmpGhrx7fZuLvC7ZD2OTP4zLlZ+ENarTlJirP2JTl1Uh8xk+dP/+UcsUiiFQIjDQ==}
 
   '@rexezuge/testing@1.22.1':
     resolution: {integrity: sha512-eJsf5tkVsugbkuUZB97X5q2dKlkm3JnRYwZ10Q82OnLk9PKgRpBvJvZIXpMk+bYlABxG6+i/zrP/+Ax1MvHlOg==}
@@ -4269,6 +4272,8 @@ snapshots:
       '@rexezuge/shared': 1.22.1
 
   '@rexezuge/shared@1.22.1': {}
+
+  '@rexezuge/shared@2.0.0': {}
 
   '@rexezuge/testing@1.22.1(chanfana@3.7.0)(hono@4.13.21)(zod@4.6.7)':
     dependencies:
